@@ -26,5 +26,64 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip"
+  },
+  {
+    "Author": "UnknownX",
+    "Name": "Cammy(Action)",
+    "InternalName": "Cammy",
+    "AssemblyVersion": "2.1.1.2",
+    "Description": "A simple camera editor to change various game defaults such as zoom and fov.\nThis is a zoom hack, if you aren't comfortable with that fact, don't install it.\n\nEdited version. Original plugin by UnknownX: https://github.com/UnknownX7/Cammy",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/UnknownX7/Cammy",
+    "CategoryTags": [
+      "utility"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "ImageUrls": [
+      "https://raw.githubusercontent.com/UnknownX7/DalamudPluginRepo/master/plugins/Cammy/images/image1.png"
+    ],
+    "IconUrl": "https://raw.githubusercontent.com/UnknownX7/DalamudPluginRepo/master/plugins/Cammy/images/icon.png",
+    "Punchline": "A simple editor for the game's camera settings",
+    "Changelog": "Fix camera resetting to default on zoning (Thanks to Chat Ja)",
+    "AcceptsFeedback": true,
+    "LastUpdate": 1798288588,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadCount": 0,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CammyAction/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CammyAction/latest.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CammyAction/latest.zip"
+  },
+  {
+    "Author": "Mentor Btw",
+    "Name": "Tabnado",
+    "InternalName": "Tabnado",
+    "AssemblyVersion": "1.7.0.0",
+    "Description": "When you lose you mind over tab targeting, tabnado is here to save the day.\n\nEdited version. Original plugin by Mentor Btw: https://github.com/Paparogue/Tabnado",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/Paparogue/Tabnado",
+    "Tags": [
+      "UI",
+      "Utility"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "IconUrl": "https://raw.githubusercontent.com/Paparogue/Tabnado/2579f4200a6ba0e60bd12eb6acd31be341e08490/tabnado.png",
+    "Punchline": "Because tab targeting is hard.",
+    "AcceptsFeedback": true,
+    "LastUpdate": 1798288588,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadCount": 0,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip"
   }
 ]

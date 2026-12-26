@@ -11,5 +11,7 @@ Then open `/xlplugins` and install the plugin.
 | Plugin | What it does | Command |
 | --- | --- | --- |
 | TargetBeacon | Highlights your selected target with rings, brackets, arrows and labels | `/targetbeacon` |
+| Cammy(Action) | Camera editor. Edited version of [Cammy](https://github.com/UnknownX7/Cammy) by UnknownX | `/cammy` |
+| Tabnado | Camera-based targeting. Edited version of [Tabnado](https://github.com/Paparogue/Tabnado) by Paparogue | `/tabnado` |
 
-Source code is in `source/`.
+The TargetBeacon source code is in `source/`.
