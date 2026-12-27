@@ -15,6 +15,5 @@ Then open `/xlplugins` and install the plugin.
 | Tabnado | Camera-based targeting. Edited version of [Tabnado](https://github.com/Paparogue/Tabnado) by Paparogue | `/tabnado` |
 | CrossKeys | Keyboard keys for the cross hotbars, extra hotbars of your own and an action combat mode | `/crosskeys` |
 | ShowTheThing | Your own icons on your hotbars, and what each potion removes | `/showthething` |
-| InCharacter | Reads the chat and offers roleplay replies to pick from | `/incharacter` |
 
-The TargetBeacon, CrossKeys, ShowTheThing and InCharacter source code is in `source/`.
+The TargetBeacon, CrossKeys and ShowTheThing source code is in `source/`.
