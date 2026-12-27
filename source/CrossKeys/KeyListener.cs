@@ -154,7 +154,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
         {
             blocked.Add(key);
         }
-        else if (mode.Active && config.FindCombatKey(WithModifiers(key)) is { } combatKey)
+        else if (config.FindCombatKey(WithModifiers(key)) is { } combatKey && (mode.Active || combatKey == CombatKey.Sheathe))
         {
             blocked.Add(key);
             UseCombatKey(combatKey, key);
@@ -179,6 +179,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
             case CombatKey.FlipCamera: ActionMode.FlipCamera(); break;
             case CombatKey.NextAlly: aim.CycleAlly(1); break;
             case CombatKey.PreviousAlly: aim.CycleAlly(-1); break;
+            case CombatKey.Sheathe: Weapon.Sheathe(); break;
             case CombatKey.Wheel:
                 Wheel?.Open();
                 wheelKey = key;

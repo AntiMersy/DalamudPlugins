@@ -42,6 +42,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         (CombatKey.NextAlly, "Next ally", "Targets the next party member, trust member, chocobo or pet."),
         (CombatKey.PreviousAlly, "Previous ally", "The same, the other way around."),
         (CombatKey.Wheel, "Skill wheel (hold)", "Hold the key, move the mouse to a skill and let go. Click to close it without using anything."),
+        (CombatKey.Sheathe, "Sheathe weapon", "Puts your weapon away. Works with the mouse showing too."),
     ];
 
     private string message = string.Empty;
@@ -108,7 +109,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
 
     private void DrawKeys()
     {
-        ImGui.TextDisabled("These work only while the mouse is hidden, and come before hotbar keys.");
+        ImGui.TextDisabled("These come before hotbar keys. All but Sheathe weapon work only while the mouse is hidden.");
         foreach (var (key, name, help) in CombatKeys)
         {
             ImGui.PushID((int)key);
@@ -151,7 +152,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         }
 
         config.SetCombatKey(key, bind);
-        if (config.FindSlot(bind) is { } slot) message = $"{bind.LongName} also belongs to {config.SlotName(slot)}, which it won't use while the mouse is hidden.";
+        if (config.FindSlot(bind) is { } slot) message = $"{bind.LongName} also belongs to {config.SlotName(slot)}, which it won't use {(key == CombatKey.Sheathe ? "any more" : "while the mouse is hidden")}.";
     }
 
     private void DrawTargeting()

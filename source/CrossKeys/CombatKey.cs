@@ -1,6 +1,6 @@
 namespace CrossKeys;
 
-/// <summary>Things a key can do while action combat is on. The numbers are saved, so keep them.</summary>
+/// <summary>Things a key can do besides using a slot. All but <see cref="Sheathe"/> need action combat to be on. The numbers are saved, so keep them.</summary>
 public enum CombatKey
 {
     ToggleLock = 0,
@@ -11,4 +11,5 @@ public enum CombatKey
     NextAlly = 5,
     PreviousAlly = 6,
     Wheel = 7,
+    Sheathe = 8,
 }

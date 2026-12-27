@@ -17,6 +17,7 @@ and lets you make hotbars of your own.
   - With Tabnado 1.9.0 or newer, attacks go to the enemy at the crosshair. Skills for friends keep their target.
   - Keys can be set for target lock, moving the lock, interacting, looking behind, going through allies and a skill wheel.
   - Ground skills land at the crosshair. The crosshair shows enemies, locks, casts and things to interact with.
+- **Sheathe weapon** in the action combat keys puts your weapon away, also outside action combat.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
 Build with the .NET 10 SDK: `dotnet build -c Release`. The result is `bin/Release/CrossKeys/latest.zip`.
