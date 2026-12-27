@@ -62,7 +62,7 @@
     "Author": "Mentor Btw",
     "Name": "Tabnado",
     "InternalName": "Tabnado",
-    "AssemblyVersion": "1.9.0.0",
+    "AssemblyVersion": "1.10.0.0",
     "Description": "When you lose you mind over tab targeting, tabnado is here to save the day.\n\nEdited version. Original plugin by Mentor Btw: https://github.com/Paparogue/Tabnado",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Paparogue/Tabnado",
@@ -78,20 +78,20 @@
     "IconUrl": "https://raw.githubusercontent.com/Paparogue/Tabnado/2579f4200a6ba0e60bd12eb6acd31be341e08490/tabnado.png",
     "Punchline": "Because tab targeting is hard.",
     "AcceptsFeedback": true,
-    "LastUpdate": 1798337707,
+    "LastUpdate": 1798340041,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
-    "Changelog": "Works with the new action combat in CrossKeys 1.6."
+    "Changelog": "CrossKeys now targets only the enemy the crosshair is really on. Set how close with Crosshair leeway."
   },
   {
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "1.8.0.0",
+    "AssemblyVersion": "1.9.0.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -108,13 +108,13 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798339146,
+    "LastUpdate": 1798340041,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "Changelog": "Action combat lets go of an enemy when the crosshair is on nobody."
+    "Changelog": "Fixed untargeting when the crosshair is on nobody. New Untarget key in the action combat keys."
   }
 ]

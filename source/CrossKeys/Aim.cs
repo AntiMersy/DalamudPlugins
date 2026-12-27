@@ -18,6 +18,8 @@ namespace CrossKeys;
 /// <summary>Chooses targets in action combat: what the crosshair is on, the locked target, allies and things to interact with.</summary>
 internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLink tabnado)
 {
+    private const byte NeutralBattalion = 4;
+    private const uint AutoAttack = 7;
     private const float LockRange = 50;
     private const float InteractRange = 12;
     private const float InteractRadius = 0.12f;
@@ -28,6 +30,8 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
     private DateTime nextLook;
     private DateTime lastAimed;
     private ulong lockedId;
+    private bool lockedByAttack;
+    private ulong skippedId;
     private ulong enemyId;
     private ulong interactId;
 
@@ -46,28 +50,55 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
         if (lockedId != 0 && !CanLock(Locked)) lockedId = 0;
 
         if (DateTime.UtcNow < nextLook) return;
+
+        // After a pause, for example for an open window, the time away starts again.
+        if (DateTime.UtcNow - nextLook > UntargetDelay) lastAimed = DateTime.UtcNow;
         nextLook = DateTime.UtcNow + LookInterval;
         enemyId = tabnado.FindEnemy();
         interactId = FindInteractable()?.GameObjectId ?? 0;
-        if (lockedId != 0 || Enemy != null) lastAimed = DateTime.UtcNow;
-        if (config.TargetByLooking && lockedId == 0 && Enemy is { } enemy) SetTarget(enemy);
-        else if (config.UntargetWhenAimingAway) UntargetEnemy();
+        if (enemyId != skippedId) skippedId = 0;
+
+        if (Enemy is { } enemy)
+        {
+            lastAimed = DateTime.UtcNow;
+            if (config.TargetByLooking && lockedId == 0 && skippedId == 0) SetTarget(enemy);
+        }
+        else if (config.UntargetWhenAimingAway)
+        {
+            UntargetEnemy();
+        }
+    }
+
+    /// <summary>Drops the target and the lock at once, whoever the target is.</summary>
+    internal void Untarget()
+    {
+        lockedId = 0;
+        Service.Targets.Target = null;
+        Service.Targets.SoftTarget = null;
+
+        // Otherwise looking at the same enemy would target it again right away.
+        skippedId = enemyId;
     }
 
     /// <summary>
     /// Lets go of an enemy once the crosshair has been on nobody for a moment, so passing behind a tree does not count.
-    /// Allies stay targeted, because they are not chosen with the crosshair.
+    /// Allies stay targeted, because they are not chosen with the crosshair. So does an enemy locked with the lock key,
+    /// but not one that was only locked by attacking it.
     /// </summary>
     private void UntargetEnemy()
     {
         if (!tabnado.Available || DateTime.UtcNow - lastAimed < UntargetDelay) return;
+        if (lockedId != 0 && !lockedByAttack) return;
+
+        lockedId = 0;
         if (Service.Targets.Target is { } target && IsHostile(target)) Service.Targets.Target = null;
+        if (Service.Targets.SoftTarget is { } soft && IsHostile(soft)) Service.Targets.SoftTarget = null;
     }
 
     /// <summary>Forgets everything, for when action combat ends.</summary>
     internal void Reset()
     {
-        lockedId = enemyId = interactId = 0;
+        lockedId = enemyId = interactId = skippedId = 0;
         lastAimed = DateTime.UtcNow;
     }
 
@@ -163,16 +194,31 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
 
     private void TargetEnemy(VirtualKey? mouse)
     {
-        if (Locked is { } locked)
+        // Attacking someone else moves a lock that came from an attack. A lock from the lock key holds.
+        if (Locked is { } locked && !(lockedByAttack && Find(tabnado.FindEnemy()) != null))
         {
             SetTarget(locked);
             return;
         }
 
-        if (mouse is { } button) tabnado.Target(button == VirtualKey.LBUTTON ? 1 : 2);
-        else if (Find(tabnado.FindEnemy()) is { } enemy) SetTarget(enemy);
+        var found = false;
+        if (mouse is { } button)
+        {
+            found = tabnado.Target(button == VirtualKey.LBUTTON ? 1 : 2);
+        }
+        else if (Find(tabnado.FindEnemy()) is { } enemy)
+        {
+            SetTarget(enemy);
+            found = true;
+        }
 
-        if (config.AutoLock && Service.Targets.Target is { } target && CanLock(target) && IsHostile(target)) lockedId = target.GameObjectId;
+        if (!found) return;
+        skippedId = 0;
+        if (config.AutoLock && Service.Targets.Target is { } target && CanLock(target) && IsHostile(target))
+        {
+            lockedId = target.GameObjectId;
+            lockedByAttack = true;
+        }
     }
 
     /// <summary>Skills that only work on friends must not lose their target to an enemy.</summary>
@@ -202,6 +248,8 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
     private void Lock(IGameObject target)
     {
         lockedId = target.GameObjectId;
+        lockedByAttack = false;
+        skippedId = 0;
         SetTarget(target);
     }
 
@@ -254,8 +302,18 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
            && Service.Objects.LocalPlayer is { } player
            && Vector3.Distance(target.Position, player.Position) <= LockRange;
 
+    /// <summary>
+    /// Whether the player can attack it. The game's hostile flag alone is not enough: enemies that have not noticed
+    /// anyone yet, and training dummies, can be neutral.
+    /// </summary>
     private static bool IsHostile(IGameObject target)
-        => target is ICharacter && ((Character*)target.Address)->IsHostile;
+    {
+        if (target is not ICharacter) return false;
+        var character = (Character*)target.Address;
+        return character->IsHostile
+               || character->Battalion == NeutralBattalion
+               || ActionManager.CanUseActionOnTarget(AutoAttack, (GameObject*)target.Address);
+    }
 
     private static IGameObject? Find(ulong id) => id == 0 ? null : Service.Objects.SearchById(id);
 }

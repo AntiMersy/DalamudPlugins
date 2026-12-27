@@ -35,10 +35,8 @@ internal sealed class TabnadoLink
 
     /// <summary>Targets the way that is set in Tabnado for this button. Call before the button uses its slot.</summary>
     /// <param name="button">1 for the left mouse button, 2 for the right one.</param>
-    internal void Target(int button)
-    {
-        if (mouseTarget.HasFunction) Ask(() => mouseTarget.InvokeFunc(button), false);
-    }
+    /// <returns>True when Tabnado chose a target.</returns>
+    internal bool Target(int button) => mouseTarget.HasFunction && Ask(() => mouseTarget.InvokeFunc(button), false);
 
     private static T Ask<T>(Func<T> question, T otherwise)
     {

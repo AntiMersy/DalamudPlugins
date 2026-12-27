@@ -37,6 +37,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         (CombatKey.ToggleLock, "Lock target", "Keeps your skills on one enemy, wherever the crosshair points. Press it again to let go."),
         (CombatKey.NextLock, "Lock next enemy", "Moves the lock to the next enemy to the right on screen."),
         (CombatKey.PreviousLock, "Lock previous enemy", "Moves the lock to the next enemy to the left on screen."),
+        (CombatKey.Untarget, "Untarget", "Drops your target and the lock. Works with the mouse showing too."),
         (CombatKey.Interact, "Interact", "Talks to or uses what the crosshair is on."),
         (CombatKey.FlipCamera, "Look behind", "Turns the camera around."),
         (CombatKey.NextAlly, "Next ally", "Targets the next party member, trust member, chocobo or pet."),
@@ -109,7 +110,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
 
     private void DrawKeys()
     {
-        ImGui.TextDisabled("These come before hotbar keys. All but the weapon key work only while the mouse is hidden.");
+        ImGui.TextDisabled("These come before hotbar keys. Untarget and the weapon key always work, the others only while the mouse is hidden.");
         foreach (var (key, name, help) in CombatKeys)
         {
             ImGui.PushID((int)key);
@@ -152,22 +153,23 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         }
 
         config.SetCombatKey(key, bind);
-        if (config.FindSlot(bind) is { } slot) message = $"{bind.LongName} also belongs to {config.SlotName(slot)}, which it won't use {(key == CombatKey.Sheathe ? "any more" : "while the mouse is hidden")}.";
+        if (config.FindSlot(bind) is { } slot) message = $"{bind.LongName} also belongs to {config.SlotName(slot)}, which it won't use {(key is CombatKey.Sheathe or CombatKey.Untarget ? "any more" : "while the mouse is hidden")}.";
     }
 
     private void DrawTargeting()
     {
         ImGui.TextDisabled(tabnado.Available
-            ? "Tabnado finds the enemy. Set how close to the crosshair it must be in /tabnado."
-            : "Needs Tabnado 1.9.0 or newer to find the enemy at the crosshair.");
+            ? "Tabnado finds the enemy. Set how close to the crosshair it must be in /tabnado, Crosshair leeway."
+            : "Needs Tabnado 1.10.0 or newer to find the enemy at the crosshair.");
         Checkbox("Attacks on keyboard keys go to the enemy at the crosshair", config.KeysTarget, v => config.KeysTarget = v,
             "Mouse buttons always do this, unless it is turned off for them in /tabnado.\nHealing and other skills for friends keep their target.");
         Checkbox("Target enemies just by looking at them", config.TargetByLooking, v => config.TargetByLooking = v);
         Checkbox("Untarget when the crosshair is on nobody", config.UntargetWhenAimingAway, v => config.UntargetWhenAimingAway = v,
-            "Lets go of enemies only. Allies and a locked enemy stay targeted.");
+            "Lets go of enemies only. Allies stay targeted, and so does an enemy you locked with the lock key.\nSet how close counts as aiming at someone in /tabnado, Crosshair leeway.");
         Checkbox("Place ground skills at the crosshair right away", config.GroundAtCrosshair, v => config.GroundAtCrosshair = v,
             "Off: the marker follows the crosshair and mouse 1 places it.");
-        Checkbox("Lock the enemy you attack", config.AutoLock, v => config.AutoLock = v);
+        Checkbox("Lock the enemy you attack", config.AutoLock, v => config.AutoLock = v,
+            "Looking at others does not change the target. Attacking someone else, aiming at nobody or untargeting does.");
         Checkbox("The lock key moves the lock to the enemy at the crosshair", config.LockSwitches, v => config.LockSwitches = v,
             "Off: the lock key always lets go of a locked enemy.");
         Checkbox("The camera follows the locked enemy", config.LockTurnsCamera, v => config.LockTurnsCamera = v);

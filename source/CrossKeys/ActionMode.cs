@@ -20,6 +20,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
     private const uint StandardMovement = 0;
     private const uint LegacyMovement = 1;
     private const float RadiansPerPixel = 0.0025f;
+    private static readonly TimeSpan MoveTime = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan TapTime = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan DrawTimeout = TimeSpan.FromMilliseconds(500);
 
@@ -29,6 +30,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
     private DateTime tapStart;
     private DateTime lastDraw;
     private Point? anchor;
+    private DateTime lastMove;
     private bool freed;
     private bool ignoreWindows;
     private bool capturing;
@@ -42,6 +44,9 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
 
     /// <summary>True while the mode is on but game windows have the mouse.</summary>
     internal bool PausedByWindows { get; private set; }
+
+    /// <summary>While the player turns the camera, nothing else should. Without this a locked enemy could not be looked away from.</summary>
+    internal bool MouseMovedLately => DateTime.UtcNow - lastMove < MoveTime;
 
     /// <summary>While set, mouse movement goes here instead of turning the camera.</summary>
     internal Action<Vector2>? MouseTaker { get; set; }
@@ -215,6 +220,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
         }
 
         if (moved == Vector2.Zero) return;
+        lastMove = DateTime.UtcNow;
 
         var (horizontal, vertical) = Turn(moved, config);
         camera->DirH = WrapAngle(camera->DirH + horizontal);

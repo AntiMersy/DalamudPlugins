@@ -154,7 +154,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
         {
             blocked.Add(key);
         }
-        else if (config.FindCombatKey(WithModifiers(key)) is { } combatKey && (mode.Active || combatKey == CombatKey.Sheathe))
+        else if (config.FindCombatKey(WithModifiers(key)) is { } combatKey && (mode.Active || combatKey is CombatKey.Sheathe or CombatKey.Untarget))
         {
             blocked.Add(key);
             UseCombatKey(combatKey, key);
@@ -179,6 +179,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
             case CombatKey.FlipCamera: ActionMode.FlipCamera(); break;
             case CombatKey.NextAlly: aim.CycleAlly(1); break;
             case CombatKey.PreviousAlly: aim.CycleAlly(-1); break;
+            case CombatKey.Untarget: aim.Untarget(); break;
             case CombatKey.Sheathe: Weapon.Toggle(); break;
             case CombatKey.Wheel:
                 Wheel?.Open();
@@ -204,7 +205,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
             else if (!held.Contains(wheelKey) && wheel.Close() is { } slot && CanUseSlots()) aim.UseFromWheel(slot);
             clickedButtons.Clear();
         }
-        else if (config.LockTurnsCamera && aim.Locked is { } locked)
+        else if (config.LockTurnsCamera && !mode.MouseMovedLately && aim.Locked is { } locked)
         {
             ActionMode.PullCamera(locked.Position);
         }

@@ -14,10 +14,11 @@ and lets you make hotbars of your own.
 - **Action combat**: tap Ctrl to hide the mouse, look around by moving it, and use hotbar slots with mouse 1 and
   mouse 2. Tap Ctrl again to get the mouse back, or hold it to borrow the mouse for a moment. The mouse also comes back
   while a game window is open.
-  - With Tabnado 1.9.0 or newer, attacks go to the enemy at the crosshair. Skills for friends keep their target.
+  - With Tabnado 1.10.0 or newer, attacks go to the enemy at the crosshair. Skills for friends keep their target.
     Aiming at nobody lets go of the enemy.
   - Keys can be set for target lock, moving the lock, interacting, looking behind, going through allies and a skill wheel.
   - Ground skills land at the crosshair. The crosshair shows enemies, locks, casts and things to interact with.
+- **Untarget** in the action combat keys drops your target at any time.
 - **Sheathe or draw weapon** in the action combat keys puts your weapon away and draws it again, also outside action combat.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
