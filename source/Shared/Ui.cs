@@ -6,7 +6,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 
-namespace CrossKeys;
+namespace Shared;
 
 /// <summary>The building blocks of the settings pages: columns of rows with a thin line under each.</summary>
 internal static class Ui
@@ -454,6 +454,20 @@ internal static class Ui
         ImGui.PushStyleColor(ImGuiCol.Text, Theme.Paint(Theme.Window));
         var clicked = ImGui.Button(label);
         ImGui.PopStyleColor(4);
+        return clicked;
+    }
+
+    /// <summary>One of a few buttons of which one is on.</summary>
+    internal static bool Choose(string label, bool on)
+    {
+        if (on)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Border, Theme.Paint(Theme.Gold));
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Paint(Theme.Gold));
+        }
+
+        var clicked = ImGui.Button(label);
+        if (on) ImGui.PopStyleColor(2);
         return clicked;
     }
 

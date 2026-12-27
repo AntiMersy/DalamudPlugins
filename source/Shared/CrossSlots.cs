@@ -4,7 +4,7 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 
-namespace CrossKeys;
+namespace Shared;
 
 /// <summary>
 /// The slots on screen, numbered 0-15 for the main cross hotbar, 16-23 for the left double cross hotbar
@@ -90,9 +90,13 @@ internal static unsafe class CrossSlots
     {
         min = max = default;
         var addon = GetAddon(slot, out _);
-        if (addon == null || !addon->IsVisible) return false;
+        return addon != null && addon->IsVisible && TryGetRect(GetComponent(slot), out min, out max);
+    }
 
-        var component = GetComponent(slot);
+    /// <summary>Finds where any slot of the game's hotbars is drawn. False when it is hidden.</summary>
+    internal static bool TryGetRect(AtkComponentDragDrop* component, out Vector2 min, out Vector2 max)
+    {
+        min = max = default;
         if (component == null || component->OwnerNode == null) return false;
 
         var node = (AtkResNode*)component->OwnerNode;
@@ -126,7 +130,13 @@ internal static unsafe class CrossSlots
         };
         index = slot - first;
 
-        var addon = (AddonActionBarBase*)Service.GameGui.GetAddonByName(name).Address;
+        var addon = GetAddon(name);
         return addon != null && addon->IsReady ? addon : null;
+    }
+
+    private static AddonActionBarBase* GetAddon(string name)
+    {
+        var manager = RaptureAtkUnitManager.Instance();
+        return manager == null ? null : (AddonActionBarBase*)manager->GetAddonByName(name);
     }
 }

@@ -2,11 +2,15 @@
   <PropertyGroup>
     <AssemblyName>CrossKeys</AssemblyName>
     <RootNamespace>CrossKeys</RootNamespace>
-    <Version>3.0.0.0</Version>
+    <Version>3.1.0.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
-    <PathMap>$(MSBuildProjectDirectory)=/CrossKeys</PathMap>
+    <PathMap>$(MSBuildProjectDirectory)=/CrossKeys,$(MSBuildProjectDirectory)/../Shared=/Shared</PathMap>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+    <Using Include="Shared" />
+  </ItemGroup>
 </Project>

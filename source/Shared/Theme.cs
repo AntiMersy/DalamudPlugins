@@ -5,9 +5,9 @@ using Dalamud.Interface.GameFonts;
 using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Utility;
 
-namespace CrossKeys;
+namespace Shared;
 
-/// <summary>The black and gold look shared by the windows, the hotbars, the crosshair and the wheel.</summary>
+/// <summary>The black and gold look shared by the windows and everything drawn over the game.</summary>
 internal static class Theme
 {
     private const float SmallText = 14;
@@ -71,9 +71,8 @@ internal static class Theme
     internal static IFontHandle Heading { get; private set; } = null!;
     internal static IFontHandle Small { get; private set; } = null!;
 
-    internal static void Load()
+    internal static void Load(IFontAtlas atlas)
     {
-        var atlas = Service.PluginInterface.UiBuilder.FontAtlas;
         Title = atlas.NewGameFontHandle(new GameFontStyle(GameFontFamilyAndSize.Jupiter23));
         Heading = atlas.NewGameFontHandle(new GameFontStyle(GameFontFamilyAndSize.Jupiter16));
         Small = atlas.NewDelegateFontHandle(e => e.OnPreBuild(tk => tk.AddDalamudDefaultFont(SmallText)));

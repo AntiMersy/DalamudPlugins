@@ -33,7 +33,14 @@ internal sealed unsafe class LiveSlot : IDisposable
     }
 
     internal SlotContent Content { get; }
+
+    /// <summary>The icon to show, which the player can have changed in ShowTheThing.</summary>
     internal uint Icon { get; private set; }
+
+    /// <summary>The icon the game has for it.</summary>
+    internal uint OwnIcon { get; private set; }
+
+    internal ChosenIcons Chosen { get; private set; }
     internal bool Usable { get; private set; }
     internal bool InRange { get; private set; }
     internal bool Highlighted { get; private set; }
@@ -80,8 +87,10 @@ internal sealed unsafe class LiveSlot : IDisposable
         {
             slot->ApparentSlotType = type;
             slot->ApparentActionId = id;
-            Icon = (uint)Math.Max(0, slot->GetIconIdForSlot(type, id));
-            slot->IconId = Icon;
+            OwnIcon = (uint)Math.Max(0, slot->GetIconIdForSlot(type, id));
+            slot->IconId = OwnIcon;
+            Chosen = ShowTheThingLink.Find(Content);
+            Icon = Chosen.Icon != 0 ? Chosen.Icon : OwnIcon;
             usesGlobalCooldown = UsesGlobalCooldown(type, id);
             nextIconCheck = now + IconRefresh;
         }

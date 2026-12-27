@@ -27,6 +27,7 @@ and lets you make hotbars of your own.
   - Ground skills land at the crosshair. The crosshair shows enemies, locks, casts and things to interact with.
 - **Untarget** in the action combat keys drops your target at any time.
 - **Sheathe or draw weapon** in the action combat keys puts your weapon away and draws it again, also outside action combat.
+- Icons chosen in the ShowTheThing plugin also show on these hotbars.
 - The settings can be searched, and **Guide** walks through the first setup.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 

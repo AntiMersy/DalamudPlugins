@@ -27,7 +27,7 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
         pluginInterface.Create<Service>();
-        Theme.Load();
+        Theme.Load(pluginInterface.UiBuilder.FontAtlas);
         var config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
         slots = new BarSlots(config);

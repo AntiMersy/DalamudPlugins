@@ -1,0 +1,9 @@
+{
+  "Author": "DalamudPlugins",
+  "Name": "ShowTheThing",
+  "InternalName": "ShowTheThing",
+  "Punchline": "Your own icons on your hotbars, and what each potion removes.",
+  "Description": "Gives anything on your hotbars another icon, such as one of a status effect, and shows a small extra icon in the corner. Potions that remove a status effect show it by themselves. Open the settings with /showthething.",
+  "ApplicableVersion": "any",
+  "Tags": [ "hotbar", "icon", "status", "potion" ]
+}

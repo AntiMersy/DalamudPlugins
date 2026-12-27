@@ -14,5 +14,6 @@ Then open `/xlplugins` and install the plugin.
 | Cammy(Action) | Camera editor. Edited version of [Cammy](https://github.com/UnknownX7/Cammy) by UnknownX | `/cammy` |
 | Tabnado | Camera-based targeting. Edited version of [Tabnado](https://github.com/Paparogue/Tabnado) by Paparogue | `/tabnado` |
 | CrossKeys | Keyboard keys for the cross hotbars, extra hotbars of your own and an action combat mode | `/crosskeys` |
+| ShowTheThing | Your own icons on your hotbars, and what each potion removes | `/showthething` |
 
-The TargetBeacon and CrossKeys source code is in `source/`.
+The TargetBeacon, CrossKeys and ShowTheThing source code is in `source/`.

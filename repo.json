@@ -91,7 +91,7 @@
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "3.0.0.0",
+    "AssemblyVersion": "3.1.0.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -108,13 +108,43 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798378397,
+    "LastUpdate": 1798379331,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "Changelog": "Action combat: support mode, party wheel, up to five skill wheels, rules for single skills, lit skill hint, ally panel, crosshair shapes and colors, target outline, shoulder camera, closest zoom, switching on and off by itself, sounds, and mouse buttons for everything a key can do. The settings have a search and a guide."
+    "Changelog": "Icons chosen in the ShowTheThing plugin also show on your own hotbars, wheels and the skill hint. Icons that are not square keep their shape."
+  },
+  {
+    "Author": "DalamudPlugins",
+    "Name": "ShowTheThing",
+    "InternalName": "ShowTheThing",
+    "AssemblyVersion": "1.0.0.0",
+    "Description": "Gives anything on your hotbars another icon, such as one of a status effect, and shows a small extra icon in the corner. Potions that remove a status effect show it by themselves. Open the settings with /showthething.",
+    "ApplicableVersion": "any",
+    "Tags": [
+      "hotbar",
+      "icon",
+      "status",
+      "potion"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Your own icons on your hotbars, and what each potion removes.",
+    "AcceptsFeedback": true,
+    "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
+    "LastUpdate": 1798379331,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadCount": 0,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/ShowTheThing/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/ShowTheThing/latest.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/ShowTheThing/latest.zip",
+    "Changelog": "First version: your own icons for anything on your hotbars, corner icons, and potions that show what they remove."
   }
 ]

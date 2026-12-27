@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
-using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 
 namespace CrossKeys;
@@ -22,6 +21,7 @@ internal sealed class BarOverlay(
 
     private Press? held;
     private bool overAnyBar;
+    private bool choosingIcons;
     private bool failed;
 
     /// <summary>While on, bars can be moved and their slots changed, and clicking does not use them.</summary>
@@ -49,6 +49,7 @@ internal sealed class BarOverlay(
         var mouse = ImGui.GetMousePos();
         SlotRef? hovered = null;
         overAnyBar = false;
+        choosingIcons = ShowTheThingLink.Editing;
 
         if (failed || Service.Condition[ConditionFlag.BetweenAreas] || Service.Condition[ConditionFlag.BetweenAreas51])
         {
@@ -168,6 +169,7 @@ internal sealed class BarOverlay(
 
         if (!mouseOver || binder.Pointing || held != null) return;
         var name = live?.Name ?? "Empty slot";
+        if (choosingIcons && !Editing && live != null) name += "\nClick to change its icon";
         Theme.Tooltip(Editing ? $"{name}\nClick to change, drag to move or take off, right-click to empty" : name);
     }
 
@@ -210,6 +212,7 @@ internal sealed class BarOverlay(
         {
             if (hovered != press.Slot) return;
             if (Editing) picker.Open(press.Slot);
+            else if (choosingIcons && press.Live is { } live) ShowTheThingLink.Choose(live.Content, live.Name, live.OwnIcon);
             else keys.Click(press.Slot);
         }
         else if (hovered is { } to)
@@ -249,9 +252,7 @@ internal sealed class BarOverlay(
 
     internal static void DrawIcon(ImDrawListPtr drawList, uint icon, Vector2 min, Vector2 max, uint tint)
     {
-        if (icon == 0) return;
-        var texture = Service.Textures.GetFromGameIcon(new GameIconLookup(icon)).GetWrapOrEmpty();
-        drawList.AddImage(texture.Handle, min, max, new Vector2(IconEdge), new Vector2(1 - IconEdge), tint);
+        IconArt.Draw(Service.Textures, drawList, icon, min, max, tint, IconEdge);
     }
 
     internal void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
@@ -262,6 +263,9 @@ internal sealed class BarOverlay(
             var tint = live.Usable ? Theme.White : 0x707070u;
             DrawIcon(drawList, live.Icon, min + Vector2.One, max - Vector2.One, Theme.Paint(tint, opacity));
         }
+
+        var chosen = live.Chosen;
+        IconArt.DrawInCorner(Service.Textures, drawList, chosen.CornerIcon, min + Vector2.One, max - Vector2.One, chosen.Corner, chosen.Size, opacity);
 
         if (live.CooldownLeft > 0)
         {
