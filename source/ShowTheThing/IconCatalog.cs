@@ -31,9 +31,10 @@ internal static class IconCatalog
         ("Weather", () => From<Weather>(r => ((uint)r.Icon, r.Name.ExtractText()))),
     ];
 
-    /// <summary>Loads a page. Icons that several things share are listed once, with the first name.</summary>
+    /// <summary>Loads a page. Icons that several things share are listed once, with the first name.
+    /// Icons without a picture are left out.</summary>
     internal static List<IconEntry> Load(int page)
-        => Pages[page].Load().Where(e => e.Icon != 0 && e.Name.Length > 0).DistinctBy(e => e.Icon).ToList();
+        => Pages[page].Load().Where(e => e.Icon != 0 && e.Name.Length > 0).DistinctBy(e => e.Icon).Where(e => Exists(e.Icon)).ToList();
 
     /// <summary>The icons that exist from this number on.</summary>
     internal static List<IconEntry> ByNumber(uint first, int count)
@@ -53,9 +54,7 @@ internal static class IconCatalog
         var stacked = from status in sheet
                       where status.Icon != 0 && status.MaxStacks > 1
                       from stack in Enumerable.Range(2, Math.Min((int)status.MaxStacks, MostStacks) - 1)
-                      let icon = status.Icon + (uint)stack - 1
-                      where Exists(icon)
-                      select new IconEntry(icon, $"{status.Name.ExtractText()} x{stack}");
+                      select new IconEntry(status.Icon + (uint)stack - 1, $"{status.Name.ExtractText()} x{stack}");
         return single.Concat(stacked);
     }
 
