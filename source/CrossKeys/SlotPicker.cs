@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
@@ -27,15 +26,22 @@ internal sealed class SlotPicker : Window
     private uint loadedJob;
     private string search = string.Empty;
 
+    /// <summary>The open page: 0 for copying from the game, then the catalog pages in order.</summary>
+    private int page;
+
     internal SlotPicker(Configuration config, BarSlots slots, Binder binder)
-        : base("Choose what goes in this slot###CrossKeysPicker", ImGuiWindowFlags.NoNavInputs)
+        : base("Choose what goes in this slot###CrossKeysSlot", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar
+            | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavInputs)
     {
         this.config = config;
         this.slots = slots;
         this.binder = binder;
         RespectCloseHotkey = false;
-        Size = new Vector2(460, 520);
+        AllowPinning = false;
+        AllowClickthrough = false;
+        Size = new Vector2(580, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(480, 420) };
     }
 
     internal void Open(SlotRef slot)
@@ -47,6 +53,18 @@ internal sealed class SlotPicker : Window
     }
 
     public override void OnClose() => binder.Stop();
+
+    public override void PreDraw()
+    {
+        Theme.Push();
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(22, 18) * ImGuiHelpers.GlobalScale);
+    }
+
+    public override void PostDraw()
+    {
+        ImGui.PopStyleVar();
+        Theme.Pop();
+    }
 
     public override void Draw()
     {
@@ -63,29 +81,40 @@ internal sealed class SlotPicker : Window
         }
 
         DrawHeader();
-        ImGui.Separator();
+        Ui.Gap();
 
-        if (!ImGui.BeginTabBar("##pages")) return;
-        if (ImGui.BeginTabItem("Copy"))
+        var room = ImGui.GetContentRegionAvail();
+        var listWidth = 130 * ImGuiHelpers.GlobalScale;
+        if (ImGui.BeginChild("##pages", new Vector2(listWidth, room.Y)))
         {
-            DrawCopy(bar);
-            ImGui.EndTabItem();
+            if (Ui.ListItem("Copy", page == 0)) page = 0;
+            for (var i = 0; i < ActionCatalog.Pages.Length; i++)
+            {
+                if (Ui.ListItem(ActionCatalog.Pages[i].Title, page == i + 1)) page = i + 1;
+            }
         }
 
-        foreach (var (title, load) in ActionCatalog.Pages)
+        ImGui.EndChild();
+        ImGui.SameLine(0, 16 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginChild($"##page{page}", ImGui.GetContentRegionAvail()))
         {
-            if (!ImGui.BeginTabItem(title)) continue;
-            if (!pages.TryGetValue(title, out var entries)) pages[title] = entries = load();
-            DrawList(entries);
-            ImGui.EndTabItem();
+            if (page == 0) DrawCopy(bar);
+            else DrawList(Load(ActionCatalog.Pages[page - 1]));
         }
 
-        ImGui.EndTabBar();
+        ImGui.EndChild();
+    }
+
+    private List<CatalogEntry> Load((string Title, Func<List<CatalogEntry>> Load) source)
+    {
+        if (!pages.TryGetValue(source.Title, out var entries)) pages[source.Title] = entries = source.Load();
+        return entries;
     }
 
     private void DrawHeader()
     {
-        ImGui.TextUnformatted($"{config.SlotName(target)}: {slots.Get(target)?.Name ?? "empty"}");
+        if (Ui.TitleBar("Fill this slot")) IsOpen = false;
+        Ui.Note($"{config.SlotName(target)}: {slots.Get(target)?.Name ?? "empty"}");
 
         var binding = binder.Target == target && !binder.Pointing;
         var bind = config.GetBind(target);
@@ -133,9 +162,9 @@ internal sealed class SlotPicker : Window
                     Choose(entry.Content);
 
                 var drawList = ImGui.GetWindowDrawList();
-                DrawIcon(drawList, entry.Icon, pos, iconSize);
+                DrawIcon(drawList, entry.Icon, pos, iconSize, false);
                 var textPos = pos + new Vector2(iconSize + 8, (iconSize - ImGui.GetTextLineHeight()) / 2);
-                drawList.AddText(textPos, ImGui.GetColorU32(ImGuiCol.Text), entry.Name);
+                drawList.AddText(textPos, Theme.Paint(Theme.Text), entry.Name);
             }
 
             if (!any) ImGui.TextDisabled("Nothing here.");
@@ -146,7 +175,7 @@ internal sealed class SlotPicker : Window
 
     private unsafe void DrawCopy(CustomBar bar)
     {
-        ImGui.TextWrapped("Click an icon from your game hotbars, or copy a whole hotbar onto this one.");
+        Ui.Note("Click an icon from your game hotbars, or copy a whole hotbar onto this one.");
         var module = RaptureHotbarModule.Instance();
         if (module == null || !module->ModuleReady) return;
 
@@ -165,7 +194,7 @@ internal sealed class SlotPicker : Window
 
     private unsafe void DrawGameHotbar(RaptureHotbarModule* module, CustomBar bar, int hotbar, string title, int count)
     {
-        var size = 28 * ImGuiHelpers.GlobalScale;
+        var size = 32 * ImGuiHelpers.GlobalScale;
         var filled = false;
         ImGui.PushID(hotbar);
         for (var i = 0; i < count; i++)
@@ -176,7 +205,8 @@ internal sealed class SlotPicker : Window
             if (!filled)
             {
                 filled = true;
-                ImGui.TextUnformatted(title);
+                Ui.Gap(4);
+                ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(Theme.Paint(Theme.Gold)), title);
                 ImGui.SameLine();
                 if (ImGui.SmallButton("Copy all")) CopyAll(module, bar, hotbar, count);
             }
@@ -187,7 +217,7 @@ internal sealed class SlotPicker : Window
 
             if (ImGui.InvisibleButton($"##{i}", new Vector2(size))) Choose(content);
             var icon = slot->IconId != 0 ? slot->IconId : (uint)Math.Max(0, slot->GetIconIdForSlot(slot->CommandType, slot->CommandId));
-            DrawIcon(ImGui.GetWindowDrawList(), icon, ImGui.GetItemRectMin(), size);
+            DrawIcon(ImGui.GetWindowDrawList(), icon, ImGui.GetItemRectMin(), size, ImGui.IsItemHovered());
         }
 
         ImGui.PopID();
@@ -206,10 +236,10 @@ internal sealed class SlotPicker : Window
         IsOpen = false;
     }
 
-    private static void DrawIcon(ImDrawListPtr drawList, uint icon, Vector2 pos, float size)
+    private static void DrawIcon(ImDrawListPtr drawList, uint icon, Vector2 min, float size, bool lit)
     {
-        if (icon == 0) return;
-        var texture = Service.Textures.GetFromGameIcon(new GameIconLookup(icon)).GetWrapOrEmpty();
-        drawList.AddImage(texture.Handle, pos, pos + new Vector2(size));
+        var max = min + new Vector2(size);
+        BarOverlay.DrawIcon(drawList, icon, min, max, Theme.Paint(Theme.White));
+        BarOverlay.DrawSlotBorder(drawList, min, max, 1, lit);
     }
 }

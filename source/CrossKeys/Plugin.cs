@@ -23,6 +23,7 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
         pluginInterface.Create<Service>();
+        Theme.Load();
         var config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
         slots = new BarSlots(config);
@@ -38,7 +39,7 @@ public sealed class Plugin : IDalamudPlugin
         barOverlay = new BarOverlay(config, slots, binder, drag, keys, picker);
         wheel = new SkillWheel(config, slots, barOverlay, mode);
         keys.Wheel = wheel;
-        settings = new SettingsWindow(config, binder, barOverlay, tabnado, keys);
+        settings = new SettingsWindow(config, binder, barOverlay, tabnado, keys, wheel);
         windows.AddWindow(settings);
         windows.AddWindow(picker);
 
@@ -62,6 +63,7 @@ public sealed class Plugin : IDalamudPlugin
         keys.Dispose();
         mode.Stop();
         slots.Dispose();
+        Theme.Unload();
     }
 
     private void Draw()

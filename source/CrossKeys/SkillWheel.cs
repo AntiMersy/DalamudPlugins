@@ -12,26 +12,35 @@ internal sealed class SkillWheel(Configuration config, BarSlots slots, BarOverla
     internal const int MaxSlots = 8;
     private const float DeadZone = 25;
     private const float Reach = 80;
+    private const float Ring = 110;
+
+    /// <summary>From the middle to the edge of the wheel, before scaling.</summary>
+    internal const float Radius = Ring + 44;
 
     private readonly List<SlotRef> shown = [];
+    private readonly List<SlotRef> preview = [];
     private Vector2 pointer;
 
     internal bool IsOpen { get; private set; }
 
     internal void Open()
     {
-        shown.Clear();
-        if (config.GetBar(config.WheelBar) is not { } bar) return;
-        for (var i = 0; i < bar.SlotCount && shown.Count < MaxSlots; i++)
-        {
-            var slot = new SlotRef(bar.Id, i);
-            if (slots.GetContent(slot) != null) shown.Add(slot);
-        }
-
+        Fill(shown);
         if (shown.Count == 0) return;
         pointer = Vector2.Zero;
         IsOpen = true;
         mode.MouseTaker = Move;
+    }
+
+    private void Fill(List<SlotRef> list)
+    {
+        list.Clear();
+        if (config.GetBar(config.WheelBar) is not { } bar) return;
+        for (var i = 0; i < bar.SlotCount && list.Count < MaxSlots; i++)
+        {
+            var slot = new SlotRef(bar.Id, i);
+            if (slots.GetContent(slot) != null) list.Add(slot);
+        }
     }
 
     /// <summary>Closes the wheel and returns the slot that was chosen, or null when the pointer was in the middle.</summary>
@@ -57,27 +66,44 @@ internal sealed class SkillWheel(Configuration config, BarSlots slots, BarOverla
         var scale = ImGuiHelpers.GlobalScale;
         var center = ImGuiHelpers.MainViewport.Pos + (ImGuiHelpers.MainViewport.Size / 2);
         var drawList = ImGui.GetForegroundDrawList(ImGuiHelpers.MainViewport);
-        var half = new Vector2(24 * scale);
-        var radius = 110 * scale;
         var choice = Choice(pointer, shown.Count);
+        Paint(drawList, center, scale, shown, choice);
+        if (choice == null) Ui.Diamond(drawList, center + (pointer * scale), 5 * scale, Theme.Paint(Theme.Gold));
+    }
 
-        drawList.AddCircleFilled(center, radius + (40 * scale), 0x90000000, 64);
-        for (var i = 0; i < shown.Count; i++)
+    /// <summary>Draws the wheel as it would open now, for the settings page. The mouse shows what choosing looks like.</summary>
+    internal void DrawPreview(ImDrawListPtr drawList, Vector2 center, float scale)
+    {
+        Fill(preview);
+        var pointed = (ImGui.GetMousePos() - center) / scale;
+        var choice = pointed.Length() < Radius ? Choice(pointed, preview.Count) : null;
+        Paint(drawList, center, scale, preview, choice);
+    }
+
+    private void Paint(ImDrawListPtr drawList, Vector2 center, float scale, List<SlotRef> list, int? choice)
+    {
+        drawList.AddCircleFilled(center, Radius * scale, Theme.Paint(Theme.Window, 0.88f), 96);
+        drawList.AddCircle(center, Radius * scale, Theme.Paint(Theme.Bronze), 96, 1.5f);
+        for (var i = 0; i < list.Count; i++)
         {
-            if (slots.Get(shown[i]) is not { } live) continue;
-            var angle = (i * MathF.Tau / shown.Count) - (MathF.PI / 2);
-            var middle = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius);
-            var grown = i == choice ? half * 1.25f : half;
-            overlay.DrawLive(drawList, live, middle - grown, middle + grown, 1);
-            if (i != choice) continue;
+            if (slots.Get(list[i]) is not { } live) continue;
+            var angle = (i * MathF.Tau / list.Count) - (MathF.PI / 2);
+            var middle = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Ring * scale);
+            var chosen = i == choice;
+            var half = new Vector2((chosen ? 29 : 24) * scale);
+            var min = middle - half;
+            var max = middle + half;
+            BarOverlay.DrawSlotBack(drawList, min, max, 1);
+            BarOverlay.DrawSlotBorder(drawList, min, max, 1, false);
+            overlay.DrawLive(drawList, live, min, max, 1);
+            if (!chosen) continue;
 
-            SlotOverlay.DrawOutline(drawList, middle - grown, middle + grown, true);
+            SlotOverlay.DrawOutline(drawList, min, max, true);
             var name = live.Name;
-            var textSize = ImGui.CalcTextSize(name);
-            SlotOverlay.DrawText(drawList, center - (textSize / 2), ImGui.GetFontSize(), 0xFFFFFFFF, name);
+            var font = SlotOverlay.FitFont(name, ImGui.GetFontSize(), (Ring - 34) * 2 * scale);
+            var textSize = ImGui.CalcTextSize(name) * font / ImGui.GetFontSize();
+            SlotOverlay.DrawText(drawList, center - (textSize / 2), font, Theme.Paint(Theme.Text), name);
         }
-
-        if (choice == null) drawList.AddCircleFilled(center + (pointer * scale), 4 * scale, 0xFFFFFFFF);
     }
 
     private void Move(Vector2 moved)

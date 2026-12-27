@@ -7,11 +7,6 @@ namespace CrossKeys;
 /// <summary>Draws the key names on the game's cross hotbars, and lets the player point at a slot to bind it.</summary>
 internal sealed class SlotOverlay(Configuration config, Binder binder)
 {
-    internal const uint Outline = 0x90FFFFFF;
-    internal const uint Highlight = 0xFF40D0FF;
-    private const uint White = 0xFFFFFFFF;
-    private const uint Black = 0xFF000000;
-
     internal void Draw()
     {
         if (!binder.Pointing && !(config.Enabled && config.ShowLabels)) return;
@@ -30,13 +25,22 @@ internal sealed class SlotOverlay(Configuration config, Binder binder)
     }
 
     internal static void DrawOutline(ImDrawListPtr drawList, Vector2 min, Vector2 max, bool selected)
-        => drawList.AddRect(min, max, selected ? Highlight : Outline, 4, ImDrawFlags.None, selected ? 3 : 1);
+        => drawList.AddRect(min, max, Theme.Paint(selected ? Theme.Gold : Theme.PaleGold, selected ? 1 : 0.55f), 0, ImDrawFlags.None, selected ? 3 : 1);
 
+    /// <summary>Puts a key name at the top left, because the game counts charges and items at the bottom right.</summary>
     internal static void DrawLabel(ImDrawListPtr drawList, Vector2 min, Vector2 max, string text)
     {
         // Shrink long labels so they never spill onto the neighbouring slot.
         var fontSize = FitFont(text, (max.Y - min.Y) * 0.36f, max.X - min.X - 4);
-        DrawText(drawList, min + new Vector2(3, 1), fontSize, White, text);
+        DrawText(drawList, min + new Vector2(3, 1), fontSize, Theme.Paint(Theme.PaleGold), text);
+    }
+
+    /// <summary>Puts a key name at the bottom right, for the plugin's own slots.</summary>
+    internal static void DrawKey(ImDrawListPtr drawList, Vector2 min, Vector2 max, string text)
+    {
+        var fontSize = FitFont(text, (max.Y - min.Y) * 0.34f, max.X - min.X - 8);
+        var size = ImGui.CalcTextSize(text) * fontSize / ImGui.GetFontSize();
+        DrawText(drawList, max - size - new Vector2(4, 1), fontSize, Theme.Paint(Theme.PaleGold), text);
     }
 
     internal static float FitFont(string text, float fontSize, float room)
@@ -49,7 +53,7 @@ internal sealed class SlotOverlay(Configuration config, Binder binder)
     {
         var font = ImGui.GetFont();
         foreach (var offset in new Vector2[] { new(-1, 0), new(1, 0), new(0, -1), new(0, 1) })
-            drawList.AddText(font, fontSize, pos + offset, Black, text);
+            drawList.AddText(font, fontSize, pos + offset, Theme.Paint(Theme.Black), text);
         drawList.AddText(font, fontSize, pos, color, text);
     }
 }

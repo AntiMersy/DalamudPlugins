@@ -17,10 +17,8 @@ internal sealed class BarOverlay(
         | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav
         | ImGuiWindowFlags.NoBringToFrontOnFocus | ImGuiWindowFlags.NoDocking;
 
-    private const uint EmptyFill = 0x000000;
-    private const uint Shade = 0x000000;
-    private const uint Red = 0xFF4040FF;
-    private const uint White = 0xFFFFFFFF;
+    /// <summary>The part of a game icon that is cut off on every side, which holds its own round frame.</summary>
+    private const float IconEdge = 0.04f;
 
     private Press? held;
     private bool overAnyBar;
@@ -141,12 +139,13 @@ internal sealed class BarOverlay(
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
         var drawList = ImGui.GetWindowDrawList();
-        var color = ImGui.IsItemHovered() || ImGui.IsItemActive() ? ImGuiCol.TitleBgActive : ImGuiCol.TitleBg;
-        drawList.AddRectFilled(min, max, ImGui.GetColorU32(color), 4);
+        var lit = ImGui.IsItemHovered() || ImGui.IsItemActive();
+        drawList.AddRectFilled(min, max, Theme.Paint(lit ? Theme.RowLine : Theme.Window, 0.95f));
+        drawList.AddRect(min, max, Theme.Paint(lit ? Theme.Gold : Theme.Bronze));
         drawList.PushClipRect(min, max, true);
-        drawList.AddText(min + new Vector2(5, 3), White, bar.Name);
+        drawList.AddText(min + new Vector2(7, 3), Theme.Paint(Theme.Gold), bar.Name);
         drawList.PopClipRect();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Drag to move");
+        if (ImGui.IsItemHovered()) Theme.Tooltip("Drag to move");
     }
 
     private void DrawSlot(CustomBar bar, SlotRef slot, LiveSlot? live, Vector2 min, Vector2 max, bool hovered)
@@ -157,19 +156,19 @@ internal sealed class BarOverlay(
         HandleMouse(bar, slot, live);
 
         var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(min, max, WithAlpha(EmptyFill, 0.35f * bar.Opacity), 4);
+        DrawSlotBack(drawList, min, max, (live != null ? 0.95f : 0.55f) * bar.Opacity);
+        DrawSlotBorder(drawList, min, max, bar.Opacity, mouseOver && !binder.Pointing);
         if (live != null) DrawLive(drawList, live, min, max, bar.Opacity);
-        drawList.AddRect(min, max, WithAlpha(SlotOverlay.Outline, 0.35f * bar.Opacity), 4);
 
         if (binder.Pointing) SlotOverlay.DrawOutline(drawList, min, max, binder.Offer(slot, min, max));
         else if (hovered && CanChange(bar) && (drag.Active || held is { Dragging: true })) SlotOverlay.DrawOutline(drawList, min, max, true);
 
         if ((config.ShowLabels || binder.Pointing) && config.GetBind(slot) is { } bind)
-            SlotOverlay.DrawLabel(drawList, min, max, bind.ShortName);
+            SlotOverlay.DrawKey(drawList, min, max, bind.ShortName);
 
         if (!mouseOver || binder.Pointing || held != null) return;
         var name = live?.Name ?? "Empty slot";
-        ImGui.SetTooltip(Editing ? $"{name}\nClick to change, drag to move or take off, right-click to empty" : name);
+        Theme.Tooltip(Editing ? $"{name}\nClick to change, drag to move or take off, right-click to empty" : name);
     }
 
     private void HandleMouse(CustomBar bar, SlotRef slot, LiveSlot? live)
@@ -227,9 +226,7 @@ internal sealed class BarOverlay(
     {
         if (live.Icon == 0) return;
         var half = new Vector2(20) * ImGuiHelpers.GlobalScale;
-        var icon = Service.Textures.GetFromGameIcon(new GameIconLookup(live.Icon)).GetWrapOrEmpty();
-        ImGui.GetForegroundDrawList(ImGuiHelpers.MainViewport)
-            .AddImage(icon.Handle, mouse - half, mouse + half, Vector2.Zero, Vector2.One, WithAlpha(White, 0.85f));
+        DrawIcon(ImGui.GetForegroundDrawList(ImGuiHelpers.MainViewport), live.Icon, mouse - half, mouse + half, Theme.Paint(Theme.White, 0.85f));
     }
 
     private bool CanChange(CustomBar bar) => Editing || !bar.Locked;
@@ -241,21 +238,33 @@ internal sealed class BarOverlay(
         return live.CooldownSeconds > 0 && !live.HasCharge ? live.CooldownSeconds.ToString() : null;
     }
 
+    internal static void DrawSlotBack(ImDrawListPtr drawList, Vector2 min, Vector2 max, float opacity)
+        => drawList.AddRectFilled(min, max, Theme.Paint(Theme.Panel, opacity));
+
+    internal static void DrawSlotBorder(ImDrawListPtr drawList, Vector2 min, Vector2 max, float opacity, bool lit)
+        => drawList.AddRect(min, max, Theme.Paint(lit ? Theme.Gold : Theme.Bronze, opacity));
+
+    internal static void DrawIcon(ImDrawListPtr drawList, uint icon, Vector2 min, Vector2 max, uint tint)
+    {
+        if (icon == 0) return;
+        var texture = Service.Textures.GetFromGameIcon(new GameIconLookup(icon)).GetWrapOrEmpty();
+        drawList.AddImage(texture.Handle, min, max, new Vector2(IconEdge), new Vector2(1 - IconEdge), tint);
+    }
+
     internal void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
     {
         live.Update();
         if (live.Icon != 0)
         {
-            var icon = Service.Textures.GetFromGameIcon(new GameIconLookup(live.Icon)).GetWrapOrEmpty();
-            var tint = live.Usable ? 0xFFFFFFu : 0x707070u;
-            drawList.AddImageRounded(icon.Handle, min, max, Vector2.Zero, Vector2.One, WithAlpha(tint, opacity), 4);
+            var tint = live.Usable ? Theme.White : 0x707070u;
+            DrawIcon(drawList, live.Icon, min + Vector2.One, max - Vector2.One, Theme.Paint(tint, opacity));
         }
 
         if (live.CooldownLeft > 0)
         {
             // While only a used charge comes back the action still works, so that is drawn fainter.
             var recharging = live.HasCharge && live.GlobalCooldownSeconds <= 0;
-            DrawCooldown(drawList, min, max, live.CooldownLeft, (recharging ? 0.35f : 0.65f) * opacity);
+            DrawCooldown(drawList, min, max, live.CooldownLeft, (recharging ? 0.35f : 0.7f) * opacity);
         }
 
         var size = max.Y - min.Y;
@@ -263,27 +272,27 @@ internal sealed class BarOverlay(
         {
             var font = SlotOverlay.FitFont(text, size * 0.5f, size - 4);
             var textSize = ImGui.CalcTextSize(text) * font / ImGui.GetFontSize();
-            SlotOverlay.DrawText(drawList, ((min + max) - textSize) / 2, font, White, text);
+            SlotOverlay.DrawText(drawList, ((min + max) - textSize) / 2, font, Theme.Paint(Theme.White), text);
         }
 
         if (live.Count is { } count)
         {
             var label = count.ToString();
             var font = SlotOverlay.FitFont(label, size * 0.36f, size - 4);
-            var labelSize = ImGui.CalcTextSize(label) * font / ImGui.GetFontSize();
-            SlotOverlay.DrawText(drawList, max - labelSize - new Vector2(3, 1), font, count == 0 ? Red : White, label);
+            var top = max.Y - (ImGui.GetTextLineHeight() * font / ImGui.GetFontSize()) - 1;
+            SlotOverlay.DrawText(drawList, new Vector2(min.X + 4, top), font, Theme.Paint(count == 0 ? Theme.Enemy : Theme.White), label);
         }
 
         if (!live.InRange)
-            SlotOverlay.DrawText(drawList, new Vector2(min.X + 3, max.Y - (size * 0.38f)), size * 0.36f, Red, "X");
+            SlotOverlay.DrawText(drawList, min + new Vector2(4, 1), size * 0.36f, Theme.Paint(Theme.Enemy), "X");
 
         if (live.Highlighted)
         {
             var pulse = 0.6f + (0.4f * MathF.Sin((float)ImGui.GetTime() * 8));
-            drawList.AddRect(min, max, WithAlpha(SlotOverlay.Highlight, pulse * opacity), 4, ImDrawFlags.None, 3);
+            drawList.AddRect(min, max, Theme.Paint(Theme.Gold, pulse * opacity), 0, ImDrawFlags.None, 3);
         }
 
-        if (live.Flashing) drawList.AddRectFilled(min, max, WithAlpha(White, 0.35f), 4);
+        if (live.Flashing) drawList.AddRectFilled(min, max, Theme.Paint(Theme.PaleGold, 0.4f));
     }
 
     /// <summary>Shades the part of the clock that is still to go.</summary>
@@ -306,7 +315,7 @@ internal sealed class BarOverlay(
     {
         drawList.PathLineTo(center);
         drawList.PathArcTo(center, radius, from, to, 24);
-        drawList.PathFillConvex(WithAlpha(Shade, opacity));
+        drawList.PathFillConvex(Theme.Paint(Theme.Black, opacity));
     }
 
     /// <summary>Where to draw a bar so it can be reached. The saved position stays, in case the window grows again.</summary>
@@ -316,7 +325,4 @@ internal sealed class BarOverlay(
         var last = Vector2.Max(first, ImGuiHelpers.MainViewport.Size - new Vector2(bar.SlotSize));
         return Vector2.Clamp(bar.Position, first, last);
     }
-
-    private static uint WithAlpha(uint color, float alpha)
-        => (color & 0xFFFFFF) | ((uint)(Math.Clamp(alpha, 0, 1) * 255) << 24);
 }
