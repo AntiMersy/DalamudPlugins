@@ -5,7 +5,7 @@ using Dalamud.Game.ClientState.Keys;
 namespace CrossKeys;
 
 /// <summary>The settings page for action combat.</summary>
-internal sealed class ActionTab(Configuration config, Binder binder)
+internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink tabnado)
 {
     private static readonly (VirtualKey Key, string Name)[] ModeKeys =
     [
@@ -57,6 +57,9 @@ internal sealed class ActionTab(Configuration config, Binder binder)
         ImGui.TextDisabled(binder.Fixed != null
             ? "Click the hotbar slot you want. Escape cancels."
             : binder.Message.Length > 0 ? binder.Message : "Each button uses one hotbar slot while the mouse is hidden.");
+        ImGui.TextDisabled(tabnado.Available
+            ? "Tabnado is on: the buttons also target. Change how in /tabnado."
+            : "With Tabnado 1.8.0 or newer, the buttons can also target.");
         ImGui.Separator();
 
         var sensitivity = config.ActionModeSensitivity;

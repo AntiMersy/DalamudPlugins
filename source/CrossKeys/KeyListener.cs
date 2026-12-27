@@ -23,17 +23,19 @@ internal sealed unsafe partial class KeyListener : IDisposable
     private readonly BarSlots slots;
     private readonly GameDrag drag;
     private readonly ActionMode mode;
+    private readonly TabnadoLink tabnado;
     private readonly Queue<SlotRef> clicks = [];
     private bool dragFailed;
     private readonly HashSet<VirtualKey> held = [];
     private readonly HashSet<VirtualKey> blocked = [];
 
-    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode)
+    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode, TabnadoLink tabnado)
     {
         this.config = config;
         this.slots = slots;
         this.drag = drag;
         this.mode = mode;
+        this.tabnado = tabnado;
         Service.Framework.Update += OnUpdate;
     }
 
@@ -94,7 +96,11 @@ internal sealed unsafe partial class KeyListener : IDisposable
             foreach (var key in pressed) HandlePress(key);
             if (mode.Active)
             {
-                foreach (var button in clickedButtons) UseSlot(button);
+                foreach (var button in clickedButtons)
+                {
+                    tabnado.Target(button == VirtualKey.LBUTTON ? 1 : 2);
+                    UseSlot(button);
+                }
             }
         }
 

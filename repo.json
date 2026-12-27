@@ -62,7 +62,7 @@
     "Author": "Mentor Btw",
     "Name": "Tabnado",
     "InternalName": "Tabnado",
-    "AssemblyVersion": "1.7.0.0",
+    "AssemblyVersion": "1.8.0.0",
     "Description": "When you lose you mind over tab targeting, tabnado is here to save the day.\n\nEdited version. Original plugin by Mentor Btw: https://github.com/Paparogue/Tabnado",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Paparogue/Tabnado",
@@ -78,19 +78,20 @@
     "IconUrl": "https://raw.githubusercontent.com/Paparogue/Tabnado/2579f4200a6ba0e60bd12eb6acd31be341e08490/tabnado.png",
     "Punchline": "Because tab targeting is hard.",
     "AcceptsFeedback": true,
-    "LastUpdate": 1798288588,
+    "LastUpdate": 1798337025,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip"
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
+    "Changelog": "Mouse 1 and mouse 2 can target at the crosshair in CrossKeys action combat. Set it in /tabnado."
   },
   {
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "1.4.0.0",
+    "AssemblyVersion": "1.5.0.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -107,13 +108,13 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798335939,
+    "LastUpdate": 1798337025,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "Changelog": "Action combat: tap Ctrl to hide the mouse, look around with it and use mouse 1 and 2 as hotkeys. Set it up in /crosskeys."
+    "Changelog": "In action combat, mouse 1 and 2 also target through Tabnado 1.8.0 or newer."
   }
 ]

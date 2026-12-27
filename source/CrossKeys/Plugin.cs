@@ -25,12 +25,13 @@ public sealed class Plugin : IDalamudPlugin
         slots = new BarSlots(config);
         var drag = new GameDrag(slots);
         mode = new ActionMode(config);
-        keys = new KeyListener(config, slots, drag, mode);
+        var tabnado = new TabnadoLink();
+        keys = new KeyListener(config, slots, drag, mode, tabnado);
         binder = new Binder(config, keys);
         var picker = new SlotPicker(config, slots, binder);
         crossOverlay = new SlotOverlay(config, binder);
         barOverlay = new BarOverlay(config, slots, binder, drag, keys, picker);
-        settings = new SettingsWindow(config, binder, barOverlay);
+        settings = new SettingsWindow(config, binder, barOverlay, tabnado);
         windows.AddWindow(settings);
         windows.AddWindow(picker);
 
