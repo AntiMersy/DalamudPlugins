@@ -14,8 +14,9 @@ namespace CrossKeys;
 /// Action combat: the mouse cursor is hidden, moving the mouse turns the camera, and the mouse buttons are free
 /// to use hotbar slots.
 /// </summary>
-internal sealed unsafe partial class ActionMode(Configuration config)
+internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLink tabnado)
 {
+    private const float PullSpeed = 5;
     private const uint StandardMovement = 0;
     private const uint LegacyMovement = 1;
     private const float RadiansPerPixel = 0.0025f;
@@ -27,15 +28,26 @@ internal sealed unsafe partial class ActionMode(Configuration config)
     private bool tapPossible;
     private DateTime tapStart;
     private DateTime lastDraw;
-    private bool centered;
+    private Point? anchor;
+    private bool freed;
+    private bool ignoreWindows;
     private bool capturing;
     private bool failed;
 
     /// <summary>True while the mouse belongs to this mode. It pauses for chat, menus, cutscenes and other windows.</summary>
     internal bool Active { get; private set; }
 
+    /// <summary>True from switching the mode on until switching it off, also while it is paused.</summary>
+    internal bool IsOn => on;
+
+    /// <summary>True while the mode is on but game windows have the mouse.</summary>
+    internal bool PausedByWindows { get; private set; }
+
+    /// <summary>While set, mouse movement goes here instead of turning the camera.</summary>
+    internal Action<Vector2>? MouseTaker { get; set; }
+
     /// <summary>Follows the mode's own key. A tap only counts when nothing else was pressed with it.</summary>
-    internal void UpdateKey(bool keyDown, bool otherPressed, bool listening)
+    internal void UpdateKey(bool keyDown, bool keyPressed, bool mousePressed, bool listening)
     {
         if (!config.ActionModeEnabled || !config.Enabled || failed)
         {
@@ -55,8 +67,16 @@ internal sealed unsafe partial class ActionMode(Configuration config)
                 tapStart = DateTime.UtcNow;
             }
 
-            if (otherPressed || !listening) tapPossible = false;
-            if (!keyDown && keyWasDown && tapPossible && DateTime.UtcNow - tapStart < TapTime) SetOn(!on);
+            // Clicks are what the freed mouse is for, but a key means the mode's key is held as a modifier.
+            if (keyPressed || !listening || (mousePressed && !freed)) tapPossible = false;
+            var isTap = DateTime.UtcNow - tapStart < TapTime;
+            freed = on && config.HoldFreesMouse && keyDown && tapPossible && !isTap;
+            if (!keyDown && keyWasDown && tapPossible && isTap)
+            {
+                // With a window open the mode is on but paused, so a tap means "go on anyway".
+                if (PausedByWindows) ignoreWindows = true;
+                else SetOn(!on);
+            }
         }
 
         keyWasDown = keyDown;
@@ -69,10 +89,10 @@ internal sealed unsafe partial class ActionMode(Configuration config)
 
         // While plugin windows are not drawn, for example with the game's interface hidden, the mouse can't be held.
         var drawing = DateTime.UtcNow - lastDraw < DrawTimeout;
-        Active = on && allowed && drawing && !IsBusy();
+        Active = on && allowed && drawing && !freed && !IsBusy() && !HasOpenWindow();
         if (!Active)
         {
-            centered = false;
+            anchor = null;
             Release();
             return;
         }
@@ -83,11 +103,18 @@ internal sealed unsafe partial class ActionMode(Configuration config)
         }
         catch (Exception ex)
         {
-            failed = true;
-            Active = false;
-            SetOn(false);
-            Service.Log.Error(ex, "Action combat mode stopped working and was turned off until the plugin reloads.");
+            Fail(ex);
         }
+    }
+
+    /// <summary>Turns the mode off for good, so a problem in it does not stop the hotbar keys as well.</summary>
+    internal void Fail(Exception ex)
+    {
+        failed = true;
+        Active = false;
+        MouseTaker = null;
+        SetOn(false);
+        Service.Log.Error(ex, "Action combat mode stopped working and was turned off until the plugin reloads.");
     }
 
     /// <summary>Hides the cursor and keeps mouse clicks away from the game. Call on every drawn frame.</summary>
@@ -112,12 +139,6 @@ internal sealed unsafe partial class ActionMode(Configuration config)
 
         // The wheel is kept from the game together with the buttons, so zooming is done here.
         if (io.MouseWheel != 0) Zoom(io.MouseWheel);
-
-        if (!config.ActionModeDot) return;
-        var center = ImGuiHelpers.MainViewport.Pos + (ImGuiHelpers.MainViewport.Size / 2);
-        var drawList = ImGui.GetBackgroundDrawList(ImGuiHelpers.MainViewport);
-        drawList.AddCircleFilled(center, 4, 0xA0000000);
-        drawList.AddCircleFilled(center, 2.5f, 0xFFFFFFFF);
     }
 
     /// <summary>Turns the mode off and gives everything back.</summary>
@@ -141,6 +162,9 @@ internal sealed unsafe partial class ActionMode(Configuration config)
     {
         if (on == value) return;
         on = value;
+        freed = false;
+        ignoreWindows = false;
+        PausedByWindows = false;
         if (on) UseLegacyMovement();
         else RestoreMovement();
     }
@@ -169,27 +193,55 @@ internal sealed unsafe partial class ActionMode(Configuration config)
     {
         var window = Service.PluginInterface.UiBuilder.WindowHandlePtr;
         if (!GetClientRect(window, out var rect)) return;
-        var center = new Point { X = rect.Right / 2, Y = rect.Bottom / 2 };
-        if (!ClientToScreen(window, ref center) || !GetCursorPos(out var cursor)) return;
 
-        var moved = new Vector2(cursor.X - center.X, cursor.Y - center.Y);
-        if (centered && moved == Vector2.Zero) return;
-        SetCursorPos(center.X, center.Y);
-        if (!centered)
-        {
-            // The first frame only brings the cursor to the middle.
-            centered = true;
-            return;
-        }
+        // The cursor waits at the crosshair, so the game's own ground skills aim there too.
+        var aim = tabnado.AimPoint;
+        var next = new Point { X = Math.Clamp((int)aim.X, 0, rect.Right - 1), Y = Math.Clamp((int)aim.Y, 0, rect.Bottom - 1) };
+        if (!ClientToScreen(window, ref next) || !GetCursorPos(out var cursor)) return;
+        if (cursor.X != next.X || cursor.Y != next.Y) SetCursorPos(next.X, next.Y);
+
+        // The first frame only brings the cursor there.
+        var moved = anchor is { } from ? new Vector2(cursor.X - from.X, cursor.Y - from.Y) : Vector2.Zero;
+        anchor = next;
 
         var manager = CameraManager.Instance();
         var camera = manager == null ? null : manager->GetActiveCamera();
         if (camera == null) return;
 
+        if (MouseTaker is { } taker)
+        {
+            taker(moved);
+            return;
+        }
+
+        if (moved == Vector2.Zero) return;
+
         var (horizontal, vertical) = Turn(moved, config);
         camera->DirH = WrapAngle(camera->DirH + horizontal);
         camera->DirV = Math.Clamp(camera->DirV + vertical, camera->DirVMin, camera->DirVMax);
     }
+
+    /// <summary>Turns the camera to look behind.</summary>
+    internal static void FlipCamera()
+    {
+        var manager = CameraManager.Instance();
+        var camera = manager == null ? null : manager->GetActiveCamera();
+        if (camera != null) camera->DirH = WrapAngle(camera->DirH + MathF.PI);
+    }
+
+    /// <summary>Turns the camera a little towards a place. Call every frame.</summary>
+    internal static void PullCamera(Vector3 target)
+    {
+        if (Service.Objects.LocalPlayer is not { } player) return;
+        var manager = CameraManager.Instance();
+        var camera = manager == null ? null : manager->GetActiveCamera();
+        if (camera == null) return;
+        var part = 1 - MathF.Exp(-PullSpeed * (float)Service.Framework.UpdateDelta.TotalSeconds);
+        camera->DirH = WrapAngle(camera->DirH + (WrapAngle(AngleTo(target - player.Position) - camera->DirH) * part));
+    }
+
+    /// <summary>The camera's angle is measured from the side it stands on, so it is half a turn from where it looks.</summary>
+    internal static float AngleTo(Vector3 direction) => WrapAngle(MathF.Atan2(direction.X, direction.Z) + MathF.PI);
 
     /// <summary>The game's angles grow to the left and upwards, the mouse position to the right and downwards.</summary>
     internal static (float Horizontal, float Vertical) Turn(Vector2 moved, Configuration config)
@@ -206,6 +258,16 @@ internal sealed unsafe partial class ActionMode(Configuration config)
         var camera = manager == null ? null : manager->GetActiveCamera();
         if (camera == null) return;
         camera->Distance = Math.Clamp(camera->Distance - steps, camera->MinDistance, camera->MaxDistance);
+    }
+
+    private bool HasOpenWindow()
+    {
+        PausedByWindows = false;
+        if (!on || !config.FreeMouseForWindows) return false;
+        var open = OpenWindows.Find().Exists(name => !config.IgnoredWindows.Contains(name));
+        if (!open) ignoreWindows = false;
+        PausedByWindows = open && !ignoreWindows;
+        return PausedByWindows;
     }
 
     private static bool IsBusy()

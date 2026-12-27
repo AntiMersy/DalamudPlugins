@@ -1,3 +1,4 @@
+using System;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -15,6 +16,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SlotOverlay crossOverlay;
     private readonly BarOverlay barOverlay;
     private readonly SettingsWindow settings;
+    private readonly Crosshair crosshair;
+    private readonly SkillWheel wheel;
     private readonly WindowSystem windows = new("CrossKeys");
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -24,14 +27,18 @@ public sealed class Plugin : IDalamudPlugin
 
         slots = new BarSlots(config);
         var drag = new GameDrag(slots);
-        mode = new ActionMode(config);
         var tabnado = new TabnadoLink();
-        keys = new KeyListener(config, slots, drag, mode, tabnado);
+        mode = new ActionMode(config, tabnado);
+        var aim = new Aim(config, slots, tabnado);
+        crosshair = new Crosshair(config, mode, aim, tabnado);
+        keys = new KeyListener(config, slots, drag, mode, aim);
         binder = new Binder(config, keys);
         var picker = new SlotPicker(config, slots, binder);
         crossOverlay = new SlotOverlay(config, binder);
         barOverlay = new BarOverlay(config, slots, binder, drag, keys, picker);
-        settings = new SettingsWindow(config, binder, barOverlay, tabnado);
+        wheel = new SkillWheel(config, slots, barOverlay, mode);
+        keys.Wheel = wheel;
+        settings = new SettingsWindow(config, binder, barOverlay, tabnado, keys);
         windows.AddWindow(settings);
         windows.AddWindow(picker);
 
@@ -73,6 +80,16 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         mode.Draw();
+        try
+        {
+            crosshair.Draw();
+            wheel.Draw();
+        }
+        catch (Exception ex)
+        {
+            mode.Fail(ex);
+        }
+
         windows.Draw();
     }
 }

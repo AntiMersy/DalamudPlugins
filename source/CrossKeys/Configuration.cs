@@ -26,6 +26,36 @@ public sealed class Configuration : IPluginConfiguration
     public bool ActionModeDot { get; set; } = true;
     public bool ActionModeLegacyMovement { get; set; } = true;
 
+    /// <summary>In tapping mode, holding the key gives the mouse back until it is let go.</summary>
+    public bool HoldFreesMouse { get; set; } = true;
+
+    public bool FreeMouseForWindows { get; set; } = true;
+
+    /// <summary>Names of game windows that can stay open during action combat.</summary>
+    public List<string> IgnoredWindows { get; set; } = [];
+
+    public Dictionary<CombatKey, KeyBind> CombatKeys { get; set; } = [];
+
+    /// <summary>Attacks on keyboard keys go to the enemy at the crosshair too, not only those on mouse buttons.</summary>
+    public bool KeysTarget { get; set; } = true;
+
+    public bool TargetByLooking { get; set; }
+    public bool AutoLock { get; set; }
+
+    /// <summary>The lock key moves the lock to another enemy at the crosshair instead of removing it.</summary>
+    public bool LockSwitches { get; set; }
+
+    public bool LockTurnsCamera { get; set; }
+    public bool KeepAlly { get; set; }
+    public bool GroundAtCrosshair { get; set; } = true;
+    public float CrosshairSize { get; set; } = 16;
+    public bool ShowCastRing { get; set; } = true;
+    public bool ShowInteractName { get; set; } = true;
+    public bool DarkEdges { get; set; }
+
+    /// <summary>The bar shown as a wheel, or 0 for none.</summary>
+    public int WheelBar { get; set; }
+
     /// <summary>Set while action combat has changed the game's movement setting, so it is put back even after a crash.</summary>
     public bool RestoreStandardMovement { get; set; }
 
@@ -45,6 +75,24 @@ public sealed class Configuration : IPluginConfiguration
         Bars.Add(bar);
         Save();
         return bar;
+    }
+
+    internal CombatKey? FindCombatKey(KeyBind bind)
+    {
+        foreach (var (key, keyBind) in CombatKeys)
+        {
+            if (keyBind == bind) return key;
+        }
+
+        return null;
+    }
+
+    /// <summary>Gives a combat key its bind and takes that bind off any other combat key.</summary>
+    internal void SetCombatKey(CombatKey key, KeyBind bind)
+    {
+        if (FindCombatKey(bind) is { } other) CombatKeys.Remove(other);
+        CombatKeys[key] = bind;
+        Save();
     }
 
     internal string SlotName(SlotRef slot)

@@ -46,9 +46,12 @@ internal sealed class BarSlots(Configuration config) : IDisposable
     {
         if (slot.IsCross) return CrossSlots.Use(slot.Index, config.FlashSlots);
         if (config.GetBar(slot.Bar) is not { Enabled: true }) return false;
-        Get(slot)?.Use(config.FlashSlots);
+        UseOwn(slot);
         return true;
     }
+
+    /// <summary>Uses a slot on one of the player's own bars, also when that bar is hidden.</summary>
+    internal void UseOwn(SlotRef slot) => Get(slot)?.Use(config.FlashSlots);
 
     public void Dispose()
     {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Keys;
@@ -5,7 +6,7 @@ using Dalamud.Game.ClientState.Keys;
 namespace CrossKeys;
 
 /// <summary>The settings page for action combat.</summary>
-internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink tabnado)
+internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink tabnado, KeyListener keys)
 {
     private static readonly (VirtualKey Key, string Name)[] ModeKeys =
     [
@@ -25,19 +26,48 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         new(VirtualKey.RBUTTON, false, false, false),
         new(VirtualKey.LBUTTON, false, true, false),
         new(VirtualKey.RBUTTON, false, true, false),
+        new(VirtualKey.LBUTTON, true, false, false),
+        new(VirtualKey.RBUTTON, true, false, false),
+        new(VirtualKey.LBUTTON, false, false, true),
+        new(VirtualKey.RBUTTON, false, false, true),
     ];
+
+    private static readonly (CombatKey Key, string Name, string Help)[] CombatKeys =
+    [
+        (CombatKey.ToggleLock, "Lock target", "Keeps your skills on one enemy, wherever the crosshair points. Press it again to let go."),
+        (CombatKey.NextLock, "Lock next enemy", "Moves the lock to the next enemy to the right on screen."),
+        (CombatKey.PreviousLock, "Lock previous enemy", "Moves the lock to the next enemy to the left on screen."),
+        (CombatKey.Interact, "Interact", "Talks to or uses what the crosshair is on."),
+        (CombatKey.FlipCamera, "Look behind", "Turns the camera around."),
+        (CombatKey.NextAlly, "Next ally", "Targets the next party member, trust member, chocobo or pet."),
+        (CombatKey.PreviousAlly, "Previous ally", "The same, the other way around."),
+        (CombatKey.Wheel, "Skill wheel (hold)", "Hold the key, move the mouse to a skill and let go. Click to close it without using anything."),
+    ];
+
+    private string message = string.Empty;
+    private CombatKey? waiting;
 
     internal void Draw()
     {
-        var enabled = config.ActionModeEnabled;
-        if (ImGui.Checkbox("Use action combat", ref enabled)) { config.ActionModeEnabled = enabled; config.Save(); }
-
+        Checkbox("Use action combat", config.ActionModeEnabled, v => config.ActionModeEnabled = v);
         ImGui.TextUnformatted(config.ActionModeHold
             ? "Hold the key to hide the mouse and look around. Let go to get the mouse back."
             : "Tap the key to hide the mouse and look around. Tap it again to get the mouse back.");
         ImGui.Separator();
 
         ImGui.PushItemWidth(220);
+        Section("Mouse and camera", DrawMouse, true);
+        Section("Mouse buttons", DrawButtons, true);
+        Section("Keys", DrawKeys, true);
+        Section("Targeting", DrawTargeting, true);
+        Section("Crosshair", DrawCrosshair);
+        Section("Skill wheel", DrawWheel);
+        Section("Windows that free the mouse", DrawWindows);
+        ImGui.PopItemWidth();
+    }
+
+    private void DrawMouse()
+    {
         var current = ModeKeys.FirstOrDefault(k => k.Key == config.ActionModeKey).Name ?? config.ActionModeKey.ToString();
         if (ImGui.BeginCombo("Key", current))
         {
@@ -49,37 +79,163 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
             ImGui.EndCombo();
         }
 
-        var hold = config.ActionModeHold;
-        if (ImGui.Checkbox("Hold the key instead of tapping it", ref hold)) { config.ActionModeHold = hold; config.Save(); }
+        Checkbox("Hold the key instead of tapping it", config.ActionModeHold, v => config.ActionModeHold = v);
+        if (!config.ActionModeHold)
+            Checkbox("Holding the key frees the mouse until you let go", config.HoldFreesMouse, v => config.HoldFreesMouse = v);
 
-        ImGui.Spacing();
-        foreach (var bind in MouseBinds) DrawMouseBind(bind);
+        Slider("Mouse speed", config.ActionModeSensitivity, 0.1f, 4, "%.1f", v => config.ActionModeSensitivity = v);
+        Checkbox("Flip left and right", config.ActionModeInvertX, v => config.ActionModeInvertX = v);
+        Checkbox("Flip up and down", config.ActionModeInvertY, v => config.ActionModeInvertY = v);
+        Checkbox("Run where the camera looks", config.ActionModeLegacyMovement, v => config.ActionModeLegacyMovement = v,
+            "Uses the game's Legacy movement while the mode is on, then puts your own setting back.");
+    }
+
+    private void DrawButtons()
+    {
+        foreach (var bind in MouseBinds)
+        {
+            // The mode's own key can't be a modifier as well.
+            if (bind.Ctrl && config.ActionModeKey == VirtualKey.CONTROL) continue;
+            if (bind.Shift && config.ActionModeKey == VirtualKey.SHIFT) continue;
+            if (bind.Alt && config.ActionModeKey == VirtualKey.MENU) continue;
+            DrawMouseBind(bind);
+        }
+
         ImGui.TextDisabled(binder.Fixed != null
             ? "Click the hotbar slot you want. Escape cancels."
             : binder.Message.Length > 0 ? binder.Message : "Each button uses one hotbar slot while the mouse is hidden.");
+    }
+
+    private void DrawKeys()
+    {
+        ImGui.TextDisabled("These work only while the mouse is hidden, and come before hotbar keys.");
+        foreach (var (key, name, help) in CombatKeys)
+        {
+            ImGui.PushID((int)key);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted($"{name}:");
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(help);
+            ImGui.SameLine(200);
+
+            var bind = config.CombatKeys.GetValueOrDefault(key);
+            var listening = waiting == key && keys.Capture == OnKey;
+            if (ImGui.Button(listening ? "Press a key..." : bind?.LongName ?? "Choose a key"))
+            {
+                binder.Stop();
+                waiting = listening ? null : key;
+                keys.Capture = listening ? null : OnKey;
+            }
+
+            if (bind != null)
+            {
+                ImGui.SameLine();
+                if (ImGui.Button("Remove")) { config.CombatKeys.Remove(key); config.Save(); }
+            }
+
+            ImGui.PopID();
+        }
+
+        if (message.Length > 0) ImGui.TextDisabled(message);
+    }
+
+    private void OnKey(KeyBind? bind)
+    {
+        keys.Capture = null;
+        message = string.Empty;
+        if (bind == null || waiting is not { } key) return;
+        waiting = null;
+        if (bind.Key == config.ActionModeKey)
+        {
+            message = $"{bind.LongName} already hides the mouse.";
+            return;
+        }
+
+        config.SetCombatKey(key, bind);
+        if (config.FindSlot(bind) is { } slot) message = $"{bind.LongName} also belongs to {config.SlotName(slot)}, which it won't use while the mouse is hidden.";
+    }
+
+    private void DrawTargeting()
+    {
         ImGui.TextDisabled(tabnado.Available
-            ? "Tabnado is on: the buttons also target. Change how in /tabnado."
-            : "With Tabnado 1.8.0 or newer, the buttons can also target.");
-        ImGui.Separator();
+            ? "Tabnado finds the enemy. Set how close to the crosshair it must be in /tabnado."
+            : "Needs Tabnado 1.9.0 or newer to find the enemy at the crosshair.");
+        Checkbox("Attacks on keyboard keys go to the enemy at the crosshair", config.KeysTarget, v => config.KeysTarget = v,
+            "Mouse buttons always do this, unless it is turned off for them in /tabnado.\nHealing and other skills for friends keep their target.");
+        Checkbox("Target enemies just by looking at them", config.TargetByLooking, v => config.TargetByLooking = v);
+        Checkbox("Place ground skills at the crosshair right away", config.GroundAtCrosshair, v => config.GroundAtCrosshair = v,
+            "Off: the marker follows the crosshair and mouse 1 places it.");
+        Checkbox("Lock the enemy you attack", config.AutoLock, v => config.AutoLock = v);
+        Checkbox("The lock key moves the lock to the enemy at the crosshair", config.LockSwitches, v => config.LockSwitches = v,
+            "Off: the lock key always lets go of a locked enemy.");
+        Checkbox("The camera follows the locked enemy", config.LockTurnsCamera, v => config.LockTurnsCamera = v);
+        Checkbox("Go back to your ally after an attack", config.KeepAlly, v => config.KeepAlly = v,
+            "For healers: your target stays on the ally while attacks go to the enemy at the crosshair.");
+    }
 
-        var sensitivity = config.ActionModeSensitivity;
-        if (ImGui.SliderFloat("Mouse speed", ref sensitivity, 0.1f, 4, "%.1f", ImGuiSliderFlags.AlwaysClamp)) config.ActionModeSensitivity = sensitivity;
+    private void DrawCrosshair()
+    {
+        Checkbox("Show the crosshair", config.ActionModeDot, v => config.ActionModeDot = v,
+            "It turns red on an enemy and yellow on something to interact with.\nTurn off Show crosshair in /tabnado to see only this one.");
+        Slider("Crosshair size", config.CrosshairSize, 6, 60, "%.0f", v => config.CrosshairSize = v);
+        Checkbox("Show casting around it", config.ShowCastRing, v => config.ShowCastRing = v);
+        Checkbox("Show the name of what you can interact with", config.ShowInteractName, v => config.ShowInteractName = v);
+        Checkbox("Darken the edges of the screen", config.DarkEdges, v => config.DarkEdges = v);
+    }
+
+    private void DrawWheel()
+    {
+        var name = config.GetBar(config.WheelBar)?.Name;
+        if (ImGui.BeginCombo("Hotbar", name ?? "None"))
+        {
+            foreach (var bar in config.Bars)
+            {
+                if (ImGui.Selectable($"{bar.Name}##{bar.Id}", bar.Id == config.WheelBar)) { config.WheelBar = bar.Id; config.Save(); }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.TextDisabled(config.Bars.Count == 0
+            ? "Make a hotbar in My hotbars first."
+            : $"Shows the first {SkillWheel.MaxSlots} filled slots. The hotbar itself can be hidden.");
+    }
+
+    private void DrawWindows()
+    {
+        Checkbox("Free the mouse while a game window is open", config.FreeMouseForWindows, v => config.FreeMouseForWindows = v);
+        if (!config.FreeMouseForWindows) return;
+
+        ImGui.TextDisabled("Tick a window to let it stay open without freeing the mouse.");
+        foreach (var name in OpenWindows.Find().Concat(config.IgnoredWindows).Distinct().Order().ToList())
+        {
+            Checkbox(name, config.IgnoredWindows.Contains(name), ignore =>
+            {
+                if (ignore) config.IgnoredWindows.Add(name);
+                else config.IgnoredWindows.Remove(name);
+            });
+        }
+    }
+
+    private static void Section(string title, System.Action draw, bool open = false)
+    {
+        if (ImGui.CollapsingHeader(title, open ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None)) draw();
+    }
+
+    private void Checkbox(string label, bool value, System.Action<bool> set, string? help = null)
+    {
+        if (ImGui.Checkbox(label, ref value))
+        {
+            set(value);
+            config.Save();
+        }
+
+        if (help != null && ImGui.IsItemHovered()) ImGui.SetTooltip(help);
+    }
+
+    private void Slider(string label, float value, float min, float max, string format, System.Action<float> set)
+    {
+        if (ImGui.SliderFloat(label, ref value, min, max, format, ImGuiSliderFlags.AlwaysClamp)) set(value);
         if (ImGui.IsItemDeactivatedAfterEdit()) config.Save();
-        ImGui.PopItemWidth();
-
-        var invertX = config.ActionModeInvertX;
-        if (ImGui.Checkbox("Flip left and right", ref invertX)) { config.ActionModeInvertX = invertX; config.Save(); }
-
-        var invertY = config.ActionModeInvertY;
-        if (ImGui.Checkbox("Flip up and down", ref invertY)) { config.ActionModeInvertY = invertY; config.Save(); }
-
-        var dot = config.ActionModeDot;
-        if (ImGui.Checkbox("Show a dot in the middle of the screen", ref dot)) { config.ActionModeDot = dot; config.Save(); }
-
-        var legacy = config.ActionModeLegacyMovement;
-        if (ImGui.Checkbox("Run where the camera looks", ref legacy)) { config.ActionModeLegacyMovement = legacy; config.Save(); }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Uses the game's Legacy movement while the mode is on, then puts your own setting back.");
     }
 
     private void DrawMouseBind(KeyBind bind)
@@ -87,7 +243,7 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         ImGui.PushID(bind.ShortName);
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted($"{bind.LongName}:");
-        ImGui.SameLine(140);
+        ImGui.SameLine(200);
         var slot = config.FindSlot(bind);
         var picking = binder.Fixed == bind;
         if (ImGui.Button(picking ? "Click a slot..." : slot is { } s ? config.SlotName(s) : "Choose a slot"))

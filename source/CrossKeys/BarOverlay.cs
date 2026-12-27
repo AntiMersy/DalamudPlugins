@@ -241,7 +241,7 @@ internal sealed class BarOverlay(
         return live.CooldownSeconds > 0 && !live.HasCharge ? live.CooldownSeconds.ToString() : null;
     }
 
-    private void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
+    internal void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
     {
         live.Update();
         if (live.Icon != 0)

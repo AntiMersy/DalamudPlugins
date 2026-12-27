@@ -12,7 +12,11 @@ and lets you make hotbars of your own.
 - Drag an icon to another slot to move it, or away from the hotbar to take it off. **Lock slots** prevents this.
 - Spells and weaponskills show the global cooldown. Abilities outside it show only their own cooldown.
 - **Action combat**: tap Ctrl to hide the mouse, look around by moving it, and use hotbar slots with mouse 1 and
-  mouse 2. Tap Ctrl again to get the mouse back. With Tabnado 1.8.0 or newer, the buttons also target at the crosshair.
+  mouse 2. Tap Ctrl again to get the mouse back, or hold it to borrow the mouse for a moment. The mouse also comes back
+  while a game window is open.
+  - With Tabnado 1.9.0 or newer, attacks go to the enemy at the crosshair. Skills for friends keep their target.
+  - Keys can be set for target lock, moving the lock, interacting, looking behind, going through allies and a skill wheel.
+  - Ground skills land at the crosshair. The crosshair shows enemies, locks, casts and things to interact with.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
 Build with the .NET 10 SDK: `dotnet build -c Release`. The result is `bin/Release/CrossKeys/latest.zip`.

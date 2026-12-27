@@ -23,21 +23,25 @@ internal sealed unsafe partial class KeyListener : IDisposable
     private readonly BarSlots slots;
     private readonly GameDrag drag;
     private readonly ActionMode mode;
-    private readonly TabnadoLink tabnado;
+    private readonly Aim aim;
     private readonly Queue<SlotRef> clicks = [];
     private bool dragFailed;
+    private VirtualKey wheelKey;
     private readonly HashSet<VirtualKey> held = [];
     private readonly HashSet<VirtualKey> blocked = [];
 
-    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode, TabnadoLink tabnado)
+    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode, Aim aim)
     {
         this.config = config;
         this.slots = slots;
         this.drag = drag;
         this.mode = mode;
-        this.tabnado = tabnado;
+        this.aim = aim;
         Service.Framework.Update += OnUpdate;
     }
+
+    /// <summary>Set once at the start. The wheel needs the hotbars, which need this listener.</summary>
+    internal SkillWheel? Wheel { get; set; }
 
     /// <summary>While set, the next key press goes here instead of using a slot. Escape is passed as null.</summary>
     internal Action<KeyBind?>? Capture { get; set; }
@@ -81,9 +85,18 @@ internal sealed unsafe partial class KeyListener : IDisposable
         }
 
         mode.RestoreMovement();
-        var otherPressed = clickedButtons.Count > 0 || pressed.Exists(key => key != config.ActionModeKey);
-        mode.UpdateKey(IsDown(config.ActionModeKey), otherPressed, listening && Capture == null);
+        var keyPressed = pressed.Exists(key => key != config.ActionModeKey);
+        mode.UpdateKey(IsDown(config.ActionModeKey), keyPressed, clickedButtons.Count > 0, listening && Capture == null);
         mode.UpdateCamera(listening && Capture == null);
+        try
+        {
+            UpdateCombat(clickedButtons);
+        }
+        catch (Exception ex)
+        {
+            mode.Fail(ex);
+        }
+
 
         if (!listening) return;
 
@@ -98,7 +111,8 @@ internal sealed unsafe partial class KeyListener : IDisposable
             {
                 foreach (var button in clickedButtons)
                 {
-                    tabnado.Target(button == VirtualKey.LBUTTON ? 1 : 2);
+                    // Without this a ground skill could not be placed, because the game does not see the click.
+                    if (button == VirtualKey.LBUTTON && Aim.PlaceGroundSkill()) continue;
                     UseSlot(button);
                 }
             }
@@ -136,11 +150,64 @@ internal sealed unsafe partial class KeyListener : IDisposable
 
     private void HandlePress(VirtualKey key)
     {
-        if (config.ActionModeEnabled && key == config.ActionModeKey) blocked.Add(key);
+        if (config.ActionModeEnabled && key == config.ActionModeKey)
+        {
+            blocked.Add(key);
+        }
+        else if (mode.Active && config.FindCombatKey(WithModifiers(key)) is { } combatKey)
+        {
+            blocked.Add(key);
+            UseCombatKey(combatKey, key);
+        }
         else if (UseSlot(key) && config.BlockGameKeys) blocked.Add(key);
     }
 
-    private bool UseSlot(VirtualKey key) => config.FindSlot(WithModifiers(key)) is { } slot && slots.Use(slot);
+    private bool UseSlot(VirtualKey key)
+    {
+        var slot = config.FindSlot(WithModifiers(key));
+        return mode.Active ? aim.Use(slot, key) : slot is { } found && slots.Use(found);
+    }
+
+    private void UseCombatKey(CombatKey combatKey, VirtualKey key)
+    {
+        switch (combatKey)
+        {
+            case CombatKey.ToggleLock: aim.ToggleLock(); break;
+            case CombatKey.NextLock: aim.CycleLock(1); break;
+            case CombatKey.PreviousLock: aim.CycleLock(-1); break;
+            case CombatKey.Interact: aim.Interact(); break;
+            case CombatKey.FlipCamera: ActionMode.FlipCamera(); break;
+            case CombatKey.NextAlly: aim.CycleAlly(1); break;
+            case CombatKey.PreviousAlly: aim.CycleAlly(-1); break;
+            case CombatKey.Wheel:
+                Wheel?.Open();
+                wheelKey = key;
+                break;
+        }
+    }
+
+    /// <summary>Keeps the aim, the lock and the wheel up to date. While the wheel is open, clicks only close it.</summary>
+    private void UpdateCombat(List<VirtualKey> clickedButtons)
+    {
+        if (!mode.Active)
+        {
+            Wheel?.Close();
+            if (!mode.IsOn) aim.Reset();
+            return;
+        }
+
+        aim.Update();
+        if (Wheel is { IsOpen: true } wheel)
+        {
+            if (clickedButtons.Count > 0) wheel.Close();
+            else if (!held.Contains(wheelKey) && wheel.Close() is { } slot && CanUseSlots()) aim.UseFromWheel(slot);
+            clickedButtons.Clear();
+        }
+        else if (config.LockTurnsCamera && aim.Locked is { } locked)
+        {
+            ActionMode.PullCamera(locked.Position);
+        }
+    }
 
     private KeyBind WithModifiers(VirtualKey key)
         => new(key, IsModifierDown(VirtualKey.CONTROL), IsModifierDown(VirtualKey.SHIFT), IsModifierDown(VirtualKey.MENU));

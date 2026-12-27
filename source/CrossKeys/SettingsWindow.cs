@@ -22,14 +22,14 @@ internal sealed class SettingsWindow : Window
     private readonly BarsTab barsTab;
     private readonly ActionTab actionTab;
 
-    internal SettingsWindow(Configuration config, Binder binder, BarOverlay overlay, TabnadoLink tabnado)
+    internal SettingsWindow(Configuration config, Binder binder, BarOverlay overlay, TabnadoLink tabnado, KeyListener keys)
         : base("CrossKeys", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavInputs)
     {
         this.config = config;
         this.binder = binder;
         this.overlay = overlay;
         barsTab = new BarsTab(config, overlay);
-        actionTab = new ActionTab(config, binder, tabnado);
+        actionTab = new ActionTab(config, binder, tabnado, keys);
 
         // Escape ends binding, so it must not close the window as well.
         RespectCloseHotkey = false;
