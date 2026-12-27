@@ -90,8 +90,8 @@
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "1.0.0.0",
-    "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key. Open the settings with /crosskeys.",
+    "AssemblyVersion": "1.1.0.0",
+    "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
       "hotbar",
@@ -104,15 +104,16 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Use the cross hotbar with keyboard keys.",
+    "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798332622,
+    "LastUpdate": 1798334427,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip"
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
+    "Changelog": "Make your own hotbars: open /crosskeys and choose My hotbars."
   }
 ]

@@ -2,8 +2,8 @@
   "Author": "DalamudPlugins",
   "Name": "CrossKeys",
   "InternalName": "CrossKeys",
-  "Punchline": "Use the cross hotbar with keyboard keys.",
-  "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key. Open the settings with /crosskeys.",
+  "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
+  "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Open the settings with /crosskeys.",
   "ApplicableVersion": "any",
   "Tags": [ "hotbar", "keybind", "gamepad", "cross hotbar" ]
 }

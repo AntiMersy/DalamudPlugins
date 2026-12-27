@@ -71,7 +71,7 @@ internal static unsafe class CrossSlots
     {
         var target = GetSlot(slot);
         if (target == null) return false;
-        if (target->IsEmpty) return true;
+        if (target->CommandType == RaptureHotbarModule.HotbarSlotType.Empty) return true;
 
         RaptureHotbarModule.Instance()->ExecuteSlot(target);
 
@@ -89,10 +89,10 @@ internal static unsafe class CrossSlots
     internal static bool TryGetRect(int slot, out Vector2 min, out Vector2 max)
     {
         min = max = default;
-        var addon = GetAddon(slot, out var index);
-        if (addon == null || !addon->IsVisible || index >= addon->ActionBarSlotVector.Count) return false;
+        var addon = GetAddon(slot, out _);
+        if (addon == null || !addon->IsVisible) return false;
 
-        var component = addon->ActionBarSlotVector[index].ComponentDragDrop;
+        var component = GetComponent(slot);
         if (component == null || component->OwnerNode == null) return false;
 
         var node = (AtkResNode*)component->OwnerNode;
@@ -106,6 +106,14 @@ internal static unsafe class CrossSlots
         min = ImGuiHelpers.MainViewport.Pos + new Vector2(node->ScreenX, node->ScreenY);
         max = min + new Vector2(node->Width, node->Height) * scale;
         return true;
+    }
+
+    internal static AtkComponentDragDrop* GetComponent(int slot)
+    {
+        var addon = GetAddon(slot, out var index);
+        return addon != null && index < addon->ActionBarSlotVector.Count
+            ? addon->ActionBarSlotVector[index].ComponentDragDrop
+            : null;
     }
 
     private static AddonActionBarBase* GetAddon(int slot, out int index)

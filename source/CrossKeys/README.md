@@ -1,10 +1,14 @@
 # CrossKeys
 
-A Dalamud plugin that gives every slot of the cross hotbar and the double cross hotbars its own keyboard key.
+A Dalamud plugin that gives every slot of the cross hotbar and the double cross hotbars its own keyboard key,
+and lets you make hotbars of your own.
 
 - `/crosskeys` opens the settings.
 - Keys belong to a place on screen, so they follow the cross hotbar set that is showing.
 - A key only matches with exactly the Ctrl, Shift and Alt it was bound with.
+- **My hotbars** in the settings makes extra hotbars. Choose their size, position, keys and contents, the same for
+  every job or different for each one.
+- Fill your own slots by clicking them in edit mode, by copying from a game hotbar, or by dragging from the game.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
 Build with the .NET 10 SDK: `dotnet build -c Release`. The result is `bin/Release/CrossKeys/latest.zip`.

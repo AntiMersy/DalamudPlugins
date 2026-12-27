@@ -18,20 +18,46 @@ internal sealed class SettingsWindow : Window
 
     private readonly Configuration config;
     private readonly Binder binder;
+    private readonly BarOverlay overlay;
+    private readonly BarsTab barsTab;
 
-    internal SettingsWindow(Configuration config, Binder binder)
+    internal SettingsWindow(Configuration config, Binder binder, BarOverlay overlay)
         : base("CrossKeys", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavInputs)
     {
         this.config = config;
         this.binder = binder;
+        this.overlay = overlay;
+        barsTab = new BarsTab(config, overlay);
 
         // Escape ends binding, so it must not close the window as well.
         RespectCloseHotkey = false;
     }
 
-    public override void OnClose() => binder.Stop();
+    public override void OnClose()
+    {
+        binder.Stop();
+        overlay.Editing = false;
+    }
 
     public override void Draw()
+    {
+        if (!ImGui.BeginTabBar("##tabs")) return;
+        if (ImGui.BeginTabItem("Keys"))
+        {
+            DrawKeys();
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("My hotbars"))
+        {
+            barsTab.Draw();
+            ImGui.EndTabItem();
+        }
+
+        ImGui.EndTabBar();
+    }
+
+    private void DrawKeys()
     {
         DrawOptions();
         ImGui.Separator();
@@ -51,7 +77,7 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox("Use my keys", ref enabled)) { config.Enabled = enabled; config.Save(); }
 
         var block = config.BlockGameKeys;
-        if (ImGui.Checkbox("Bound keys only use the cross hotbar", ref block)) { config.BlockGameKeys = block; config.Save(); }
+        if (ImGui.Checkbox("Bound keys skip the game's normal hotbars", ref block)) { config.BlockGameKeys = block; config.Save(); }
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Off: a bound key also does its normal job in the game.\nMouse buttons always keep their normal job.");
 
         var labels = config.ShowLabels;
@@ -63,16 +89,16 @@ internal sealed class SettingsWindow : Window
 
     private void DrawInstructions()
     {
-        if (ImGui.Button(binder.Pointing ? "Done" : "Bind on the real hotbar"))
+        if (ImGui.Button(binder.Pointing ? "Done" : "Bind on the hotbars"))
         {
             if (binder.Pointing) binder.Stop();
             else binder.StartPointing();
         }
 
         if (binder.Pointing)
-            ImGui.TextUnformatted("Point at a slot on your hotbar and press a key. Escape ends this.");
+            ImGui.TextUnformatted("Point at a cross hotbar slot or one of your own and press a key. Escape ends this.");
         else if (binder.Target is { } slot)
-            ImGui.TextUnformatted($"Press a key for {CrossSlots.Name(slot)}. Escape cancels.");
+            ImGui.TextUnformatted($"Press a key for {config.SlotName(slot)}. Escape cancels.");
         else
             ImGui.TextUnformatted("Or click a slot here, then press a key. Right-click removes the key.");
     }
@@ -116,20 +142,20 @@ internal sealed class SettingsWindow : Window
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
         var hovered = ImGui.IsItemHovered();
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) binder.StartSlot(slot);
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) config.ClearBind(slot);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) binder.StartSlot(SlotRef.Cross(slot));
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) config.ClearBind(SlotRef.Cross(slot));
 
         var drawList = ImGui.GetWindowDrawList();
         drawList.AddRectFilled(min, max, ImGui.GetColorU32(ImGuiCol.FrameBg), 4);
 
         var contents = CrossSlots.GetSlot(slot);
-        if (contents != null && !contents->IsEmpty && contents->IconId != 0)
+        if (contents != null && contents->IconId != 0)
         {
             var icon = Service.Textures.GetFromGameIcon(new GameIconLookup(contents->IconId)).GetWrapOrEmpty();
             drawList.AddImage(icon.Handle, min, max);
         }
 
-        var selected = binder.Target == slot;
+        var selected = binder.Target == SlotRef.Cross(slot);
         var border = selected ? ImGuiCol.CheckMark : hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Border;
         drawList.AddRect(min, max, ImGui.GetColorU32(border), 4, ImDrawFlags.None, selected ? 3 : 1);
 

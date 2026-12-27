@@ -13,6 +13,6 @@ Then open `/xlplugins` and install the plugin.
 | TargetBeacon | Highlights your selected target with rings, brackets, arrows and labels | `/targetbeacon` |
 | Cammy(Action) | Camera editor. Edited version of [Cammy](https://github.com/UnknownX7/Cammy) by UnknownX | `/cammy` |
 | Tabnado | Camera-based targeting. Edited version of [Tabnado](https://github.com/Paparogue/Tabnado) by Paparogue | `/tabnado` |
-| CrossKeys | Keyboard keys for every slot of the cross hotbar and double cross hotbars | `/crosskeys` |
+| CrossKeys | Keyboard keys for the cross hotbars, and extra hotbars of your own | `/crosskeys` |
 
 The TargetBeacon and CrossKeys source code is in `source/`.

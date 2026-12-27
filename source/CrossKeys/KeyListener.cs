@@ -11,23 +11,32 @@ using GameFramework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework
 
 namespace CrossKeys;
 
-/// <summary>Watches the keyboard once per frame, before the game reads it, and uses the bound slots.</summary>
+/// <summary>Watches the keyboard and mouse once per frame, before the game reads them, and uses the slots.</summary>
 internal sealed unsafe partial class KeyListener : IDisposable
 {
     private static readonly VirtualKey[] Bindable = Enum.GetValues<VirtualKey>().Where(IsBindable).Distinct().ToArray();
 
     private readonly Configuration config;
+    private readonly BarSlots slots;
+    private readonly GameDrag drag;
+    private readonly Queue<SlotRef> clicks = [];
+    private bool dragFailed;
     private readonly HashSet<VirtualKey> held = [];
     private readonly HashSet<VirtualKey> blocked = [];
 
-    internal KeyListener(Configuration config)
+    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag)
     {
         this.config = config;
+        this.slots = slots;
+        this.drag = drag;
         Service.Framework.Update += OnUpdate;
     }
 
     /// <summary>While set, the next key press goes here instead of using a slot. Escape is passed as null.</summary>
     internal Action<KeyBind?>? Capture { get; set; }
+
+    /// <summary>Uses a clicked slot on the next game frame, together with the key presses.</summary>
+    internal void Click(SlotRef slot) => clicks.Enqueue(slot);
 
     public void Dispose() => Service.Framework.Update -= OnUpdate;
 
@@ -37,6 +46,12 @@ internal sealed unsafe partial class KeyListener : IDisposable
         // so they do not fire late when that ends.
         var active = IsWindowActive();
         var listening = active && !IsTyping();
+        UpdateDrag(active);
+        while (clicks.TryDequeue(out var clicked))
+        {
+            if (CanUseSlots()) slots.Use(clicked);
+        }
+
         var pressed = new List<VirtualKey>();
         foreach (var key in Bindable)
         {
@@ -66,6 +81,21 @@ internal sealed unsafe partial class KeyListener : IDisposable
         foreach (var key in blocked) HideFromGame(key);
     }
 
+    /// <summary>Keeps a problem with dragging from stopping the keys as well.</summary>
+    private void UpdateDrag(bool active)
+    {
+        if (dragFailed) return;
+        try
+        {
+            drag.Update(active && IsDown(VirtualKey.LBUTTON));
+        }
+        catch (Exception ex)
+        {
+            dragFailed = true;
+            Service.Log.Error(ex, "Dragging from the game stopped working and was turned off until the plugin reloads.");
+        }
+    }
+
     private void HandleCapture(List<VirtualKey> pressed)
     {
         foreach (var key in pressed)
@@ -79,13 +109,8 @@ internal sealed unsafe partial class KeyListener : IDisposable
 
     private void HandlePress(VirtualKey key)
     {
-        var bind = WithModifiers(key);
-        foreach (var (slot, slotBind) in config.Binds)
-        {
-            if (slotBind != bind) continue;
-            if (CrossSlots.Use(slot, config.FlashSlots) && config.BlockGameKeys) blocked.Add(key);
-            return;
-        }
+        if (config.FindSlot(WithModifiers(key)) is { } slot && slots.Use(slot) && config.BlockGameKeys)
+            blocked.Add(key);
     }
 
     private static KeyBind WithModifiers(VirtualKey key)
