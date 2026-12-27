@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Configuration;
+using Dalamud.Game.ClientState.Keys;
 
 namespace CrossKeys;
 
@@ -15,6 +16,18 @@ public sealed class Configuration : IPluginConfiguration
     public bool ShowLabels { get; set; } = true;
     public bool FlashSlots { get; set; } = true;
     public bool ShowGlobalCooldownSeconds { get; set; } = true;
+
+    public bool ActionModeEnabled { get; set; } = true;
+    public VirtualKey ActionModeKey { get; set; } = VirtualKey.CONTROL;
+    public bool ActionModeHold { get; set; }
+    public float ActionModeSensitivity { get; set; } = 1;
+    public bool ActionModeInvertX { get; set; }
+    public bool ActionModeInvertY { get; set; }
+    public bool ActionModeDot { get; set; } = true;
+    public bool ActionModeLegacyMovement { get; set; } = true;
+
+    /// <summary>Set while action combat has changed the game's movement setting, so it is put back even after a crash.</summary>
+    public bool RestoreStandardMovement { get; set; }
 
     /// <summary>Keys for the game's cross hotbars, by slot number. See <see cref="CrossSlots"/>.</summary>
     public Dictionary<int, KeyBind> Binds { get; set; } = [];

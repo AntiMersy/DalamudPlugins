@@ -22,6 +22,8 @@ public sealed record KeyBind(VirtualKey Key, bool Ctrl, bool Shift, bool Alt)
         VirtualKey.SUBTRACT => "N-",
         VirtualKey.DECIMAL => "N.",
         VirtualKey.DIVIDE => "N/",
+        VirtualKey.LBUTTON => "M1",
+        VirtualKey.RBUTTON => "M2",
         VirtualKey.MBUTTON => "M3",
         VirtualKey.XBUTTON1 => "M4",
         VirtualKey.XBUTTON2 => "M5",
@@ -44,6 +46,8 @@ public sealed record KeyBind(VirtualKey Key, bool Ctrl, bool Shift, bool Alt)
     private string KeyName => Key switch
     {
         >= VirtualKey.KEY_0 and <= VirtualKey.KEY_9 => $"{Key - VirtualKey.KEY_0}",
+        VirtualKey.LBUTTON => "Mouse 1",
+        VirtualKey.RBUTTON => "Mouse 2",
         VirtualKey.OEM_1 => ";",
         VirtualKey.OEM_PLUS => "=",
         VirtualKey.OEM_COMMA => ",",

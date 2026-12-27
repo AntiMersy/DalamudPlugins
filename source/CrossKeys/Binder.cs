@@ -12,17 +12,29 @@ internal sealed class Binder(Configuration config, KeyListener keys)
     /// <summary>True while the slot is chosen by pointing at a hotbar on screen.</summary>
     internal bool Pointing { get; private set; }
 
+    /// <summary>A key chosen beforehand, which goes to the slot that is clicked next.</summary>
+    internal KeyBind? Fixed { get; private set; }
+
     internal string Message { get; private set; } = string.Empty;
 
     internal void StartSlot(SlotRef slot)
     {
+        Fixed = null;
         Pointing = false;
         Target = slot;
         keys.Capture = OnKey;
     }
 
+    /// <summary>Gives <paramref name="bind"/> to the slot the player clicks next.</summary>
+    internal void StartPicking(KeyBind bind)
+    {
+        StartPointing();
+        Fixed = bind;
+    }
+
     internal void StartPointing()
     {
+        Fixed = null;
         Pointing = true;
         Target = null;
         keys.Capture = OnKey;
@@ -30,6 +42,7 @@ internal sealed class Binder(Configuration config, KeyListener keys)
 
     internal void Stop()
     {
+        Fixed = null;
         Pointing = false;
         Target = null;
         keys.Capture = null;
@@ -39,6 +52,18 @@ internal sealed class Binder(Configuration config, KeyListener keys)
     internal void BeginFrame()
     {
         if (Pointing) Target = null;
+    }
+
+    /// <summary>Call after the hotbars are drawn, to finish a pick that ends with a click.</summary>
+    internal void EndFrame()
+    {
+        if (Fixed is not { } bind || Target is not { } slot) return;
+
+        // The click is only for choosing, so the game's own hotbar must not use the slot.
+        ImGui.SetNextFrameWantCaptureMouse(true);
+        if (!ImGui.IsMouseClicked(ImGuiMouseButton.Left)) return;
+        Assign(slot, bind);
+        Stop();
     }
 
     /// <summary>Tells the binder where a slot is on screen.</summary>
@@ -61,11 +86,16 @@ internal sealed class Binder(Configuration config, KeyListener keys)
             return;
         }
 
-        if (Target is not { } slot) return;
+        if (Fixed != null || Target is not { } slot) return;
 
+        Assign(slot, bind);
+        if (!Pointing) Stop();
+    }
+
+    private void Assign(SlotRef slot, KeyBind bind)
+    {
         var previous = config.SetBind(slot, bind);
         Message = $"{config.SlotName(slot)} is now {bind.LongName}.";
         if (previous is { } other) Message += $" It was taken off {config.SlotName(other)}.";
-        if (!Pointing) Stop();
     }
 }

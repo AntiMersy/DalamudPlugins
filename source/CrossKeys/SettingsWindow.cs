@@ -20,6 +20,7 @@ internal sealed class SettingsWindow : Window
     private readonly Binder binder;
     private readonly BarOverlay overlay;
     private readonly BarsTab barsTab;
+    private readonly ActionTab actionTab;
 
     internal SettingsWindow(Configuration config, Binder binder, BarOverlay overlay)
         : base("CrossKeys", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavInputs)
@@ -28,6 +29,7 @@ internal sealed class SettingsWindow : Window
         this.binder = binder;
         this.overlay = overlay;
         barsTab = new BarsTab(config, overlay);
+        actionTab = new ActionTab(config, binder);
 
         // Escape ends binding, so it must not close the window as well.
         RespectCloseHotkey = false;
@@ -51,6 +53,12 @@ internal sealed class SettingsWindow : Window
         if (ImGui.BeginTabItem("My hotbars"))
         {
             barsTab.Draw();
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Action combat"))
+        {
+            actionTab.Draw();
             ImGui.EndTabItem();
         }
 

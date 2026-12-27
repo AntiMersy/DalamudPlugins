@@ -10,6 +10,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly KeyListener keys;
     private readonly BarSlots slots;
+    private readonly ActionMode mode;
     private readonly Binder binder;
     private readonly SlotOverlay crossOverlay;
     private readonly BarOverlay barOverlay;
@@ -23,7 +24,8 @@ public sealed class Plugin : IDalamudPlugin
 
         slots = new BarSlots(config);
         var drag = new GameDrag(slots);
-        keys = new KeyListener(config, slots, drag);
+        mode = new ActionMode(config);
+        keys = new KeyListener(config, slots, drag, mode);
         binder = new Binder(config, keys);
         var picker = new SlotPicker(config, slots, binder);
         crossOverlay = new SlotOverlay(config, binder);
@@ -37,7 +39,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += settings.Toggle;
         Service.Commands.AddHandler(Command, new CommandInfo((_, _) => settings.Toggle())
         {
-            HelpMessage = "Choose keys for the cross hotbar and make your own hotbars.",
+            HelpMessage = "Choose keys for the cross hotbar, make your own hotbars and set up action combat.",
         });
     }
 
@@ -50,6 +52,7 @@ public sealed class Plugin : IDalamudPlugin
         ui.Draw -= Draw;
         windows.RemoveAllWindows();
         keys.Dispose();
+        mode.Stop();
         slots.Dispose();
     }
 
@@ -59,13 +62,16 @@ public sealed class Plugin : IDalamudPlugin
         {
             binder.BeginFrame();
             crossOverlay.Draw();
+            if (mode.Active) barOverlay.Cancel();
             barOverlay.Draw();
+            binder.EndFrame();
         }
         else
         {
             barOverlay.Cancel();
         }
 
+        mode.Draw();
         windows.Draw();
     }
 }

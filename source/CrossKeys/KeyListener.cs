@@ -14,21 +14,26 @@ namespace CrossKeys;
 /// <summary>Watches the keyboard and mouse once per frame, before the game reads them, and uses the slots.</summary>
 internal sealed unsafe partial class KeyListener : IDisposable
 {
+    /// <summary>Only used as keys in action combat. Otherwise they belong to the game.</summary>
+    private static readonly VirtualKey[] MouseButtons = [VirtualKey.LBUTTON, VirtualKey.RBUTTON];
+
     private static readonly VirtualKey[] Bindable = Enum.GetValues<VirtualKey>().Where(IsBindable).Distinct().ToArray();
 
     private readonly Configuration config;
     private readonly BarSlots slots;
     private readonly GameDrag drag;
+    private readonly ActionMode mode;
     private readonly Queue<SlotRef> clicks = [];
     private bool dragFailed;
     private readonly HashSet<VirtualKey> held = [];
     private readonly HashSet<VirtualKey> blocked = [];
 
-    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag)
+    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode)
     {
         this.config = config;
         this.slots = slots;
         this.drag = drag;
+        this.mode = mode;
         Service.Framework.Update += OnUpdate;
     }
 
@@ -66,6 +71,18 @@ internal sealed unsafe partial class KeyListener : IDisposable
             }
         }
 
+        var clickedButtons = new List<VirtualKey>();
+        foreach (var button in MouseButtons)
+        {
+            if (!IsDown(button)) held.Remove(button);
+            else if (held.Add(button)) clickedButtons.Add(button);
+        }
+
+        mode.RestoreMovement();
+        var otherPressed = clickedButtons.Count > 0 || pressed.Exists(key => key != config.ActionModeKey);
+        mode.UpdateKey(IsDown(config.ActionModeKey), otherPressed, listening && Capture == null);
+        mode.UpdateCamera(listening && Capture == null);
+
         if (!listening) return;
 
         if (Capture != null)
@@ -75,6 +92,10 @@ internal sealed unsafe partial class KeyListener : IDisposable
         else if (config.Enabled && CanUseSlots())
         {
             foreach (var key in pressed) HandlePress(key);
+            if (mode.Active)
+            {
+                foreach (var button in clickedButtons) UseSlot(button);
+            }
         }
 
         // The game sees a held key again on every keyboard repeat, so keep hiding it until it is released.
@@ -109,12 +130,18 @@ internal sealed unsafe partial class KeyListener : IDisposable
 
     private void HandlePress(VirtualKey key)
     {
-        if (config.FindSlot(WithModifiers(key)) is { } slot && slots.Use(slot) && config.BlockGameKeys)
-            blocked.Add(key);
+        if (config.ActionModeEnabled && key == config.ActionModeKey) blocked.Add(key);
+        else if (UseSlot(key) && config.BlockGameKeys) blocked.Add(key);
     }
 
-    private static KeyBind WithModifiers(VirtualKey key)
-        => new(key, IsDown(VirtualKey.CONTROL), IsDown(VirtualKey.SHIFT), IsDown(VirtualKey.MENU));
+    private bool UseSlot(VirtualKey key) => config.FindSlot(WithModifiers(key)) is { } slot && slots.Use(slot);
+
+    private KeyBind WithModifiers(VirtualKey key)
+        => new(key, IsModifierDown(VirtualKey.CONTROL), IsModifierDown(VirtualKey.SHIFT), IsModifierDown(VirtualKey.MENU));
+
+    /// <summary>A modifier that is held only to keep action combat on is not part of a key combination.</summary>
+    private bool IsModifierDown(VirtualKey key)
+        => IsDown(key) && !(mode.Active && config.ActionModeHold && key == config.ActionModeKey);
 
     private static void HideFromGame(VirtualKey key)
     {
