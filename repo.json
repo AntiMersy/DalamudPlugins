@@ -1,9 +1,9 @@
 [
   {
-    "Author": "EchoX",
+    "Author": "EchoX, changed by Bakaozo",
     "Name": "TargetBeacon",
     "InternalName": "TargetBeacon",
-    "AssemblyVersion": "1.0.0.0",
+    "AssemblyVersion": "1.0.1.0",
     "Description": "Configurable screen-space rings, brackets, arrows and labels for your current target.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -19,19 +19,20 @@
     "Punchline": "Highlight your selected target.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798288161,
+    "LastUpdate": 1798380593,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip"
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/TargetBeacon/latest.zip",
+    "Changelog": "Changed the author name."
   },
   {
-    "Author": "UnknownX",
+    "Author": "UnknownX, changed by Bakaozo",
     "Name": "Cammy(Action)",
     "InternalName": "Cammy",
-    "AssemblyVersion": "2.1.1.2",
+    "AssemblyVersion": "2.1.1.3",
     "Description": "A simple camera editor to change various game defaults such as zoom and fov.\nThis is a zoom hack, if you aren't comfortable with that fact, don't install it.\n\nEdited version. Original plugin by UnknownX: https://github.com/UnknownX7/Cammy",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/UnknownX7/Cammy",
@@ -48,9 +49,9 @@
     ],
     "IconUrl": "https://raw.githubusercontent.com/UnknownX7/DalamudPluginRepo/master/plugins/Cammy/images/icon.png",
     "Punchline": "A simple editor for the game's camera settings",
-    "Changelog": "Fix camera resetting to default on zoning (Thanks to Chat Ja)",
+    "Changelog": "Changed the author name.",
     "AcceptsFeedback": true,
-    "LastUpdate": 1798288588,
+    "LastUpdate": 1798380593,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
@@ -59,10 +60,10 @@
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CammyAction/latest.zip"
   },
   {
-    "Author": "Mentor Btw",
+    "Author": "Mentor Btw, changed by Bakaozo",
     "Name": "Tabnado",
     "InternalName": "Tabnado",
-    "AssemblyVersion": "1.10.0.0",
+    "AssemblyVersion": "1.10.1.0",
     "Description": "When you lose you mind over tab targeting, tabnado is here to save the day.\n\nEdited version. Original plugin by Mentor Btw: https://github.com/Paparogue/Tabnado",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Paparogue/Tabnado",
@@ -78,20 +79,20 @@
     "IconUrl": "https://raw.githubusercontent.com/Paparogue/Tabnado/2579f4200a6ba0e60bd12eb6acd31be341e08490/tabnado.png",
     "Punchline": "Because tab targeting is hard.",
     "AcceptsFeedback": true,
-    "LastUpdate": 1798340041,
+    "LastUpdate": 1798380593,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
-    "Changelog": "CrossKeys now targets only the enemy the crosshair is really on. Set how close with Crosshair leeway."
+    "Changelog": "Changed the author name."
   },
   {
-    "Author": "DalamudPlugins",
+    "Author": "Bakaozo",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "3.1.1.0",
+    "AssemblyVersion": "3.1.2.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -108,7 +109,7 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798380422,
+    "LastUpdate": 1798380593,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
@@ -118,10 +119,10 @@
     "Changelog": "An icon the game has no picture for no longer causes an error."
   },
   {
-    "Author": "DalamudPlugins",
+    "Author": "Bakaozo",
     "Name": "ShowTheThing",
     "InternalName": "ShowTheThing",
-    "AssemblyVersion": "1.0.1.0",
+    "AssemblyVersion": "1.0.2.0",
     "Description": "Gives anything on your hotbars another icon, such as one of a status effect, and shows a small extra icon in the corner. Potions that remove a status effect show it by themselves. Open the settings with /showthething.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -138,7 +139,7 @@
     "Punchline": "Your own icons on your hotbars, and what each potion removes.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798380422,
+    "LastUpdate": 1798380593,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
