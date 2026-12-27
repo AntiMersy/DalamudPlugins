@@ -12,6 +12,7 @@ public enum Source
     Phrases,
     Local,
     Claude,
+    DeepSeek,
 }
 
 /// <summary>How a reply shows what the character does.</summary>
@@ -79,7 +80,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public Source Source { get; set; } = Source.Phrases;
 
-    /// <summary>New lines get replies by themselves. Claude has its own switch, because each time costs money.</summary>
+    /// <summary>New lines get replies by themselves. The online ones have their own switch, because each time costs money.</summary>
     public bool AutoSuggest { get; set; } = true;
 
     public bool AutoSuggestClaude { get; set; }
@@ -90,25 +91,32 @@ public sealed class Configuration : IPluginConfiguration
     public string ClaudeModel { get; set; } = ClaudeSource.Models[0].Id;
     public bool SendTellsToClaude { get; set; }
 
-    /// <summary>The API key, encrypted for this Windows account.</summary>
+    /// <summary>The API key for Claude, encrypted for this Windows account.</summary>
     public string ProtectedKey { get; set; } = string.Empty;
 
-    internal bool Automatic => Source == Source.Claude ? AutoSuggestClaude : AutoSuggest;
+    /// <summary>The API key for DeepSeek, encrypted in the same way.</summary>
+    public string ProtectedDeepSeekKey { get; set; } = string.Empty;
 
-    internal bool HasKey => ProtectedKey.Length > 0;
+    public bool AutoSuggestDeepSeek { get; set; }
+    public bool SendTellsToDeepSeek { get; set; }
 
-    internal void SetKey(string key)
-        => ProtectedKey = key.Length == 0
-            ? string.Empty
-            : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser));
-
-    /// <summary>The API key, or null when there is none or it was saved by another Windows account.</summary>
-    internal string? GetKey()
+    internal bool Automatic => Source switch
     {
-        if (!HasKey) return null;
+        Source.Claude => AutoSuggestClaude,
+        Source.DeepSeek => AutoSuggestDeepSeek,
+        _ => AutoSuggest,
+    };
+
+    internal static string Protect(string key)
+        => Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser));
+
+    /// <summary>The key itself, or null when there is none or it was saved by another Windows account.</summary>
+    internal static string? Unprotect(string key)
+    {
+        if (key.Length == 0) return null;
         try
         {
-            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(ProtectedKey), null, DataProtectionScope.CurrentUser));
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(key), null, DataProtectionScope.CurrentUser));
         }
         catch (Exception e) when (e is CryptographicException or FormatException)
         {

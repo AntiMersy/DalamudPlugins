@@ -28,7 +28,7 @@ internal sealed class ClaudeSource(Configuration config) : IReplySource
         if (Channels.GroupOf(request.Target.Kind) == ChatGroup.Tells && !config.SendTellsToClaude)
             throw new ReplyException("This is a private tell, and those are not sent to Claude. You can allow it in the settings under Source.");
 
-        var key = config.GetKey() ?? throw new ReplyException("Claude needs your API key. Enter it in the settings under Source.");
+        var key = Configuration.Unprotect(config.ProtectedKey) ?? throw new ReplyException("Claude needs your API key. Enter it in the settings under Source.");
         if (client == null || clientKey != key)
         {
             client = new AnthropicClient { ApiKey = key, Timeout = TimeSpan.FromSeconds(60), MaxRetries = 1 };

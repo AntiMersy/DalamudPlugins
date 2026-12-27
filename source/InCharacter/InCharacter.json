@@ -3,7 +3,7 @@
   "Name": "InCharacter",
   "InternalName": "InCharacter",
   "Punchline": "Reads the chat and offers roleplay replies to pick from.",
-  "Description": "Reads the chat channels you choose and offers a few replies in the voice of your character, each in another mood. Pick one, change it if you like, and send it yourself. Replies come from built-in phrases, a model on your own PC, or Claude with your own API key. Open it with /incharacter.",
+  "Description": "Reads the chat channels you choose and offers a few replies in the voice of your character, each in another mood. Pick one, change it if you like, and send it yourself. Replies come from built-in phrases, a model on your own PC, or Claude or DeepSeek with your own API key. Open it with /incharacter.",
   "ApplicableVersion": "any",
   "Tags": [ "roleplay", "rp", "chat", "reply" ]
 }

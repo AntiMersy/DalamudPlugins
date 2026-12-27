@@ -11,6 +11,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly ChatLog log;
     private readonly LocalSource local;
+    private readonly DeepSeekSource deepSeek;
     private readonly Suggester suggester;
     private readonly ReplyWindow replies;
     private readonly SettingsWindow settings;
@@ -24,7 +25,8 @@ public sealed class Plugin : IDalamudPlugin
 
         log = new ChatLog(config);
         local = new LocalSource(config);
-        suggester = new Suggester(config, log, local);
+        deepSeek = new DeepSeekSource(config);
+        suggester = new Suggester(config, log, local, deepSeek);
         settings = new SettingsWindow(config, local, log);
         replies = new ReplyWindow(config, log, suggester, settings.Toggle);
         windows.AddWindow(replies);
@@ -51,6 +53,7 @@ public sealed class Plugin : IDalamudPlugin
         suggester.Dispose();
         log.Dispose();
         local.Dispose();
+        deepSeek.Dispose();
         Theme.Unload();
     }
 

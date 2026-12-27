@@ -19,6 +19,7 @@ internal sealed class SettingsWindow : Window, IDisposable
         (Source.Phrases, "Built-in phrases"),
         (Source.Local, "Model on this PC"),
         (Source.Claude, "Claude"),
+        (Source.DeepSeek, "DeepSeek V4.1 Flash"),
     ];
 
     private static readonly (Writing Writing, string Name)[] Writings =
@@ -146,17 +147,21 @@ internal sealed class SettingsWindow : Window, IDisposable
         var lines = config.ContextLines;
         if (Ui.Slider("Lines of chat that go along", ref lines, 5, 40)) config.ContextLines = lines;
 
-        if (config.Source == Source.Claude)
+        var online = config.Source is Source.Claude or Source.DeepSeek;
+        var automatic = config.Automatic;
+        const string note = "While the window is open, 3 seconds after someone wrote.";
+        if (!Ui.Toggle("Suggest replies by itself", ref automatic, online ? $"{note} Each time costs money with this source." : note)) return;
+        switch (config.Source)
         {
-            var automatic = config.AutoSuggestClaude;
-            if (Ui.Toggle("Suggest replies by itself", ref automatic, "While the window is open, 3 seconds after someone wrote. Each time costs money with Claude."))
+            case Source.Claude:
                 config.AutoSuggestClaude = automatic;
-        }
-        else
-        {
-            var automatic = config.AutoSuggest;
-            if (Ui.Toggle("Suggest replies by itself", ref automatic, "While the window is open, 3 seconds after someone wrote."))
+                break;
+            case Source.DeepSeek:
+                config.AutoSuggestDeepSeek = automatic;
+                break;
+            default:
                 config.AutoSuggest = automatic;
+                break;
         }
     }
 
@@ -165,7 +170,9 @@ internal sealed class SettingsWindow : Window, IDisposable
         Ui.Heading("Where replies come from");
         foreach (var (source, name) in Sources)
         {
-            if (Ui.ListItem(name, config.Source == source)) config.Source = source;
+            if (!Ui.ListItem(name, config.Source == source) || config.Source == source) continue;
+            config.Source = source;
+            key = string.Empty;
         }
 
         Ui.Gap();
@@ -179,6 +186,9 @@ internal sealed class SettingsWindow : Window, IDisposable
                 break;
             case Source.Claude:
                 DrawClaude();
+                break;
+            case Source.DeepSeek:
+                DrawDeepSeek();
                 break;
         }
     }
@@ -206,30 +216,10 @@ internal sealed class SettingsWindow : Window, IDisposable
     {
         Ui.Note("The best replies. The lines of chat that go along are sent to Anthropic, together with your character page and the name of the place. Who said something is given by first name only, without the world. Anthropic normally keeps them for up to 30 days.");
         Ui.Note("You need an API key from platform.claude.com, which is paid for each use. A Claude subscription does not include it.");
-        if (config.HasKey)
+        if (DrawKey(config.ProtectedKey) is { } changed)
         {
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(config.GetKey() == null ? "The saved API key cannot be read. Remove it and enter it again." : "Your API key is saved, encrypted for your Windows account.");
-            if (ImGui.Button("Remove the key"))
-            {
-                config.SetKey(string.Empty);
-                config.Save();
-            }
-        }
-        else
-        {
-            ImGui.SetNextItemWidth(Ui.Width - (90 * ImGuiHelpers.GlobalScale));
-            ImGui.InputTextWithHint("##key", "API key", ref key, 300, ImGuiInputTextFlags.Password);
-            ImGui.SameLine();
-            ImGui.BeginDisabled(key.Trim().Length == 0);
-            if (ImGui.Button("Save"))
-            {
-                config.SetKey(key.Trim());
-                config.Save();
-                key = string.Empty;
-            }
-
-            ImGui.EndDisabled();
+            config.ProtectedKey = changed;
+            config.Save();
         }
 
         Ui.Gap();
@@ -241,6 +231,43 @@ internal sealed class SettingsWindow : Window, IDisposable
         Ui.Gap();
         var tells = config.SendTellsToClaude;
         if (Ui.Toggle("Also use Claude for tells", ref tells, "Off keeps your private messages on your PC.")) config.SendTellsToClaude = tells;
+    }
+
+    private void DrawDeepSeek()
+    {
+        Ui.Note("The lines of chat that go along are sent to DeepSeek in China, together with your character page and the name of the place. DeepSeek's privacy policy lets it use what is sent to train its models. Who said something is given by first name only, without the world.");
+        Ui.Note("You need an API key from platform.deepseek.com, with some balance on the account. One press costs about a tenth of a US cent.");
+        if (DrawKey(config.ProtectedDeepSeekKey) is { } changed)
+        {
+            config.ProtectedDeepSeekKey = changed;
+            config.Save();
+        }
+
+        Ui.Gap();
+        var tells = config.SendTellsToDeepSeek;
+        if (Ui.Toggle("Also use DeepSeek for tells", ref tells, "Off keeps your private messages on your PC.")) config.SendTellsToDeepSeek = tells;
+    }
+
+    /// <summary>The place to enter an API key or take it away.</summary>
+    /// <returns>The encrypted key to save, empty to remove it, or null when nothing changed.</returns>
+    private string? DrawKey(string saved)
+    {
+        if (saved.Length > 0)
+        {
+            ImGui.TextUnformatted(Configuration.Unprotect(saved) == null ? "The saved API key cannot be read. Remove it and enter it again." : "Your API key is saved, encrypted for your Windows account.");
+            return ImGui.Button("Remove the key") ? string.Empty : null;
+        }
+
+        ImGui.SetNextItemWidth(Ui.Width - (90 * ImGuiHelpers.GlobalScale));
+        ImGui.InputTextWithHint("##key", "API key", ref key, 300, ImGuiInputTextFlags.Password);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(key.Trim().Length == 0);
+        var save = ImGui.Button("Save");
+        ImGui.EndDisabled();
+        if (!save) return null;
+        var entered = key.Trim();
+        key = string.Empty;
+        return Configuration.Protect(entered);
     }
 
     private void DrawChat()
