@@ -10,6 +10,7 @@ and lets you make hotbars of your own.
   every job or different for each one.
 - Fill your own slots by clicking them in edit mode, by copying from a game hotbar, or by dragging from the game.
 - Drag an icon to another slot to move it, or away from the hotbar to take it off. **Lock slots** prevents this.
+- Spells and weaponskills show the global cooldown. Abilities outside it show only their own cooldown.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
 Build with the .NET 10 SDK: `dotnet build -c Release`. The result is `bin/Release/CrossKeys/latest.zip`.

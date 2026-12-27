@@ -14,6 +14,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool ShowLabels { get; set; } = true;
     public bool FlashSlots { get; set; } = true;
+    public bool ShowGlobalCooldownSeconds { get; set; } = true;
 
     /// <summary>Keys for the game's cross hotbars, by slot number. See <see cref="CrossSlots"/>.</summary>
     public Dictionary<int, KeyBind> Binds { get; set; } = [];

@@ -20,6 +20,9 @@ internal sealed class BarsTab(Configuration config, BarOverlay overlay)
         if (ImGui.Checkbox("Edit mode", ref editing)) overlay.Editing = editing;
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Move the hotbars and change their slots. Turn it off to use them.");
 
+        var seconds = config.ShowGlobalCooldownSeconds;
+        if (ImGui.Checkbox("Show global cooldown seconds", ref seconds)) { config.ShowGlobalCooldownSeconds = seconds; config.Save(); }
+
         if (config.Bars.Count == 0)
         {
             ImGui.TextUnformatted("You have no hotbars of your own yet. Press New hotbar to make one.");

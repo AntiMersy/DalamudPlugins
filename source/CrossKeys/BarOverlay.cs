@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
@@ -233,7 +234,14 @@ internal sealed class BarOverlay(
 
     private bool CanChange(CustomBar bar) => Editing || !bar.Locked;
 
-    private static void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
+    private string? CooldownText(LiveSlot live)
+    {
+        if (live.GlobalCooldownSeconds > 0)
+            return config.ShowGlobalCooldownSeconds ? live.GlobalCooldownSeconds.ToString("0.0", CultureInfo.InvariantCulture) : null;
+        return live.CooldownSeconds > 0 && !live.HasCharge ? live.CooldownSeconds.ToString() : null;
+    }
+
+    private void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
     {
         live.Update();
         if (live.Icon != 0)
@@ -245,14 +253,14 @@ internal sealed class BarOverlay(
 
         if (live.CooldownLeft > 0)
         {
-            // With charges left the action still works, so the cooldown is drawn fainter.
-            DrawCooldown(drawList, min, max, live.CooldownLeft, (live.HasCharge ? 0.35f : 0.65f) * opacity);
+            // While only a used charge comes back the action still works, so that is drawn fainter.
+            var recharging = live.HasCharge && live.GlobalCooldownSeconds <= 0;
+            DrawCooldown(drawList, min, max, live.CooldownLeft, (recharging ? 0.35f : 0.65f) * opacity);
         }
 
         var size = max.Y - min.Y;
-        if (live.CooldownSeconds > 0 && !live.HasCharge)
+        if (CooldownText(live) is { } text)
         {
-            var text = live.CooldownSeconds.ToString();
             var font = SlotOverlay.FitFont(text, size * 0.5f, size - 4);
             var textSize = ImGui.CalcTextSize(text) * font / ImGui.GetFontSize();
             SlotOverlay.DrawText(drawList, ((min + max) - textSize) / 2, font, White, text);
@@ -260,10 +268,10 @@ internal sealed class BarOverlay(
 
         if (live.Count is { } count)
         {
-            var text = count.ToString();
-            var font = SlotOverlay.FitFont(text, size * 0.36f, size - 4);
-            var textSize = ImGui.CalcTextSize(text) * font / ImGui.GetFontSize();
-            SlotOverlay.DrawText(drawList, max - textSize - new Vector2(3, 1), font, count == 0 ? Red : White, text);
+            var label = count.ToString();
+            var font = SlotOverlay.FitFont(label, size * 0.36f, size - 4);
+            var labelSize = ImGui.CalcTextSize(label) * font / ImGui.GetFontSize();
+            SlotOverlay.DrawText(drawList, max - labelSize - new Vector2(3, 1), font, count == 0 ? Red : White, label);
         }
 
         if (!live.InRange)
