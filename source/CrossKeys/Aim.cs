@@ -23,7 +23,10 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
     private const float InteractRadius = 0.12f;
     private static readonly TimeSpan LookInterval = TimeSpan.FromMilliseconds(100);
 
+    private static readonly TimeSpan UntargetDelay = TimeSpan.FromMilliseconds(300);
+
     private DateTime nextLook;
+    private DateTime lastAimed;
     private ulong lockedId;
     private ulong enemyId;
     private ulong interactId;
@@ -46,11 +49,27 @@ internal sealed unsafe class Aim(Configuration config, BarSlots slots, TabnadoLi
         nextLook = DateTime.UtcNow + LookInterval;
         enemyId = tabnado.FindEnemy();
         interactId = FindInteractable()?.GameObjectId ?? 0;
+        if (lockedId != 0 || Enemy != null) lastAimed = DateTime.UtcNow;
         if (config.TargetByLooking && lockedId == 0 && Enemy is { } enemy) SetTarget(enemy);
+        else if (config.UntargetWhenAimingAway) UntargetEnemy();
+    }
+
+    /// <summary>
+    /// Lets go of an enemy once the crosshair has been on nobody for a moment, so passing behind a tree does not count.
+    /// Allies stay targeted, because they are not chosen with the crosshair.
+    /// </summary>
+    private void UntargetEnemy()
+    {
+        if (!tabnado.Available || DateTime.UtcNow - lastAimed < UntargetDelay) return;
+        if (Service.Targets.Target is { } target && IsHostile(target)) Service.Targets.Target = null;
     }
 
     /// <summary>Forgets everything, for when action combat ends.</summary>
-    internal void Reset() => lockedId = enemyId = interactId = 0;
+    internal void Reset()
+    {
+        lockedId = enemyId = interactId = 0;
+        lastAimed = DateTime.UtcNow;
+    }
 
     /// <summary>Uses a slot on the right target.</summary>
     /// <param name="slot">The slot to use, or null for a mouse button without one, which then only targets.</param>

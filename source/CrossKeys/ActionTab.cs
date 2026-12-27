@@ -163,6 +163,8 @@ internal sealed class ActionTab(Configuration config, Binder binder, TabnadoLink
         Checkbox("Attacks on keyboard keys go to the enemy at the crosshair", config.KeysTarget, v => config.KeysTarget = v,
             "Mouse buttons always do this, unless it is turned off for them in /tabnado.\nHealing and other skills for friends keep their target.");
         Checkbox("Target enemies just by looking at them", config.TargetByLooking, v => config.TargetByLooking = v);
+        Checkbox("Untarget when the crosshair is on nobody", config.UntargetWhenAimingAway, v => config.UntargetWhenAimingAway = v,
+            "Lets go of enemies only. Allies and a locked enemy stay targeted.");
         Checkbox("Place ground skills at the crosshair right away", config.GroundAtCrosshair, v => config.GroundAtCrosshair = v,
             "Off: the marker follows the crosshair and mouse 1 places it.");
         Checkbox("Lock the enemy you attack", config.AutoLock, v => config.AutoLock = v);

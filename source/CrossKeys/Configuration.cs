@@ -40,6 +40,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool KeysTarget { get; set; } = true;
 
     public bool TargetByLooking { get; set; }
+    public bool UntargetWhenAimingAway { get; set; } = true;
     public bool AutoLock { get; set; }
 
     /// <summary>The lock key moves the lock to another enemy at the crosshair instead of removing it.</summary>
