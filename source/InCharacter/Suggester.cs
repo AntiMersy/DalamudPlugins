@@ -20,7 +20,7 @@ internal sealed class Suggester : IDisposable
     private CancellationTokenSource? running;
     private DateTime? due;
 
-    internal Suggester(Configuration config, ChatLog log, LocalSource local, DeepSeekSource deepSeek)
+    internal Suggester(Configuration config, ChatLog log, LocalSource local, OnlineSource deepSeek, OnlineSource tokenHarbor)
     {
         this.config = config;
         this.log = log;
@@ -30,6 +30,7 @@ internal sealed class Suggester : IDisposable
             [Source.Local] = local,
             [Source.Claude] = new ClaudeSource(config),
             [Source.DeepSeek] = deepSeek,
+            [Source.TokenHarbor] = tokenHarbor,
         };
         log.Added += OnAdded;
         log.Cleared += Forget;

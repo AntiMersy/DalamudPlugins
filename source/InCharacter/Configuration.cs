@@ -13,6 +13,7 @@ public enum Source
     Local,
     Claude,
     DeepSeek,
+    TokenHarbor,
 }
 
 /// <summary>How a reply shows what the character does.</summary>
@@ -60,6 +61,10 @@ public sealed class Character
     public string Scene { get; set; } = string.Empty;
 }
 
+/// <summary>What the player chose for one online service.</summary>
+/// <param name="ProtectedKey">The encrypted API key.</param>
+internal sealed record OnlineSettings(string ProtectedKey, string Model, bool SendTells);
+
 public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
@@ -100,10 +105,23 @@ public sealed class Configuration : IPluginConfiguration
     public bool AutoSuggestDeepSeek { get; set; }
     public bool SendTellsToDeepSeek { get; set; }
 
+    /// <summary>The API key for Token Harbor, encrypted in the same way.</summary>
+    public string ProtectedTokenHarborKey { get; set; } = string.Empty;
+
+    public string TokenHarborModel { get; set; } = "deepseek-v4.1-flash";
+    public bool AutoSuggestTokenHarbor { get; set; }
+    public bool SendTellsToTokenHarbor { get; set; }
+
+    // This is DeepSeek's name for its current Flash model, which is V4.1 Flash. Newer versions take over the same name.
+    internal OnlineSettings DeepSeek => new(ProtectedDeepSeekKey, "deepseek-flash", SendTellsToDeepSeek);
+
+    internal OnlineSettings TokenHarbor => new(ProtectedTokenHarborKey, TokenHarborModel, SendTellsToTokenHarbor);
+
     internal bool Automatic => Source switch
     {
         Source.Claude => AutoSuggestClaude,
         Source.DeepSeek => AutoSuggestDeepSeek,
+        Source.TokenHarbor => AutoSuggestTokenHarbor,
         _ => AutoSuggest,
     };
 

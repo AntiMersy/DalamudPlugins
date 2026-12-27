@@ -19,7 +19,8 @@ internal sealed class SettingsWindow : Window, IDisposable
         (Source.Phrases, "Built-in phrases"),
         (Source.Local, "Model on this PC"),
         (Source.Claude, "Claude"),
-        (Source.DeepSeek, "DeepSeek V4.1 Flash"),
+        (Source.DeepSeek, "DeepSeek V4.1 Flash, key from DeepSeek"),
+        (Source.TokenHarbor, "Token Harbor"),
     ];
 
     private static readonly (Writing Writing, string Name)[] Writings =
@@ -147,10 +148,10 @@ internal sealed class SettingsWindow : Window, IDisposable
         var lines = config.ContextLines;
         if (Ui.Slider("Lines of chat that go along", ref lines, 5, 40)) config.ContextLines = lines;
 
-        var online = config.Source is Source.Claude or Source.DeepSeek;
+        var online = config.Source is Source.Claude or Source.DeepSeek or Source.TokenHarbor;
         var automatic = config.Automatic;
         const string note = "While the window is open, 3 seconds after someone wrote.";
-        if (!Ui.Toggle("Suggest replies by itself", ref automatic, online ? $"{note} Each time costs money with this source." : note)) return;
+        if (!Ui.Toggle("Suggest replies by itself", ref automatic, online ? $"{note} Each time costs money or uses up a free allowance with this source." : note)) return;
         switch (config.Source)
         {
             case Source.Claude:
@@ -158,6 +159,9 @@ internal sealed class SettingsWindow : Window, IDisposable
                 break;
             case Source.DeepSeek:
                 config.AutoSuggestDeepSeek = automatic;
+                break;
+            case Source.TokenHarbor:
+                config.AutoSuggestTokenHarbor = automatic;
                 break;
             default:
                 config.AutoSuggest = automatic;
@@ -189,6 +193,9 @@ internal sealed class SettingsWindow : Window, IDisposable
                 break;
             case Source.DeepSeek:
                 DrawDeepSeek();
+                break;
+            case Source.TokenHarbor:
+                DrawTokenHarbor();
                 break;
         }
     }
@@ -246,6 +253,28 @@ internal sealed class SettingsWindow : Window, IDisposable
         Ui.Gap();
         var tells = config.SendTellsToDeepSeek;
         if (Ui.Toggle("Also use DeepSeek for tells", ref tells, "Off keeps your private messages on your PC.")) config.SendTellsToDeepSeek = tells;
+    }
+
+    private void DrawTokenHarbor()
+    {
+        Ui.Note("The lines of chat that go along are sent to Token Harbor, which passes them on to the company that runs the model, together with your character page and the name of the place. Who said something is given by first name only, without the world.");
+        Ui.Note("You need an API key from tokenharbor.ai.");
+        if (DrawKey(config.ProtectedTokenHarborKey) is { } changed)
+        {
+            config.ProtectedTokenHarborKey = changed;
+            config.Save();
+        }
+
+        Ui.Gap();
+        if (Ui.ListItem("DeepSeek V4.1 Flash, paid from your balance", config.TokenHarborModel == "deepseek-v4.1-flash")) config.TokenHarborModel = "deepseek-v4.1-flash";
+        if (Ui.ListItem("DeepSeek V4.1 Flash, free", config.TokenHarborModel == "deepseek-v4.1-flash:free")) config.TokenHarborModel = "deepseek-v4.1-flash:free";
+        Ui.Note("Turn on the free models in the dashboard on tokenharbor.ai first. With them, Token Harbor can keep the chat and its staff may read it, and it can be used to train models.");
+        var model = config.TokenHarborModel;
+        if (Ui.TextBox("Model name", ref model, 100)) config.TokenHarborModel = model;
+
+        Ui.Gap();
+        var tells = config.SendTellsToTokenHarbor;
+        if (Ui.Toggle("Also use Token Harbor for tells", ref tells, "Off keeps your private messages on your PC.")) config.SendTellsToTokenHarbor = tells;
     }
 
     /// <summary>The place to enter an API key or take it away.</summary>
