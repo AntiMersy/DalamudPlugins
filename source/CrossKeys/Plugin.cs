@@ -61,6 +61,10 @@ public sealed class Plugin : IDalamudPlugin
             crossOverlay.Draw();
             barOverlay.Draw();
         }
+        else
+        {
+            barOverlay.Cancel();
+        }
 
         windows.Draw();
     }

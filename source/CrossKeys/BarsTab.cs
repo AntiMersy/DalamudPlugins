@@ -28,7 +28,7 @@ internal sealed class BarsTab(Configuration config, BarOverlay overlay)
 
         ImGui.TextDisabled(overlay.Editing
             ? "Drag a hotbar by its name. Click a slot to choose what goes in it."
-            : "You can drag actions and items from the game onto a slot at any time.");
+            : "Drag from the game onto a slot to fill it. Drag an icon off the hotbar to take it off.");
         ImGui.Separator();
 
         if (config.GetBar(selected) == null) selected = config.Bars[0].Id;
@@ -60,6 +60,10 @@ internal sealed class BarsTab(Configuration config, BarOverlay overlay)
 
         var showEmpty = bar.ShowEmptySlots;
         if (ImGui.Checkbox("Show empty slots", ref showEmpty)) { bar.ShowEmptySlots = showEmpty; config.Save(); }
+
+        var locked = bar.Locked;
+        if (ImGui.Checkbox("Lock slots", ref locked)) { bar.Locked = locked; config.Save(); }
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Icons can only be dragged in edit mode, so nothing moves by accident.");
 
         var perJob = bar.PerJob;
         if (ImGui.Checkbox("Different slots for each job", ref perJob)) { bar.SetPerJob(perJob, BarSlots.CurrentJob); config.Save(); }

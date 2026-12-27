@@ -21,18 +21,41 @@ internal sealed class BarOverlay(
     private const uint Red = 0xFF4040FF;
     private const uint White = 0xFFFFFFFF;
 
-    private SlotRef? held;
+    private Press? held;
+    private bool overAnyBar;
     private bool failed;
 
     /// <summary>While on, bars can be moved and their slots changed, and clicking does not use them.</summary>
     internal bool Editing { get; set; }
 
+    /// <summary>A mouse press that began on a slot.</summary>
+    private sealed class Press(SlotRef slot, LiveSlot? live, Vector2 start, bool canDrag)
+    {
+        internal SlotRef Slot { get; } = slot;
+        internal LiveSlot? Live { get; } = live;
+        internal Vector2 Start { get; } = start;
+        internal bool CanDrag { get; } = canDrag;
+        internal bool Dragging { get; set; }
+    }
+
+    /// <summary>Forgets a drag that was cut short. Without this it could end as a drop while no bar is on screen.</summary>
+    internal void Cancel()
+    {
+        held = null;
+        drag.Hovered = null;
+    }
+
     internal void Draw()
     {
         var mouse = ImGui.GetMousePos();
         SlotRef? hovered = null;
+        overAnyBar = false;
 
-        if (!failed && !Service.Condition[ConditionFlag.BetweenAreas] && !Service.Condition[ConditionFlag.BetweenAreas51])
+        if (failed || Service.Condition[ConditionFlag.BetweenAreas] || Service.Condition[ConditionFlag.BetweenAreas51])
+        {
+            Cancel();
+        }
+        else
         {
             try
             {
@@ -49,8 +72,8 @@ internal sealed class BarOverlay(
             }
         }
 
-        drag.Hovered = hovered;
-        FinishHeld(hovered);
+        drag.Hovered = hovered is { } h && config.GetBar(h.Bar) is { } target && CanChange(target) ? hovered : null;
+        FollowPress(mouse, hovered, overAnyBar);
     }
 
     private SlotRef? DrawBar(CustomBar bar, Vector2 mouse)
@@ -58,8 +81,10 @@ internal sealed class BarOverlay(
         var handle = Editing ? ImGui.GetTextLineHeight() + 6 : 0;
         var position = KeepOnScreen(bar, handle);
         var origin = ImGuiHelpers.MainViewport.Pos + position;
-        var showEmpty = bar.ShowEmptySlots || Editing || binder.Pointing || drag.Active;
+        var showEmpty = bar.ShowEmptySlots || Editing || binder.Pointing
+            || ((drag.Active || held is { Dragging: true }) && CanChange(bar));
         var hovered = FindHovered(bar, origin, mouse);
+        overAnyBar |= Binder.Contains(origin, origin + bar.Size, mouse);
 
         // Gaps and hidden empty slots let the mouse through to the game.
         var interactive = Editing || (hovered is { } h && slots.GetContent(h) != null);
@@ -128,7 +153,7 @@ internal sealed class BarOverlay(
         ImGui.SetCursorScreenPos(min);
         ImGui.InvisibleButton($"##slot{slot.Index}", max - min);
         var mouseOver = ImGui.IsItemHovered();
-        HandleMouse(slot, live);
+        HandleMouse(bar, slot, live);
 
         var drawList = ImGui.GetWindowDrawList();
         drawList.AddRectFilled(min, max, WithAlpha(EmptyFill, 0.35f * bar.Opacity), 4);
@@ -136,50 +161,77 @@ internal sealed class BarOverlay(
         drawList.AddRect(min, max, WithAlpha(SlotOverlay.Outline, 0.35f * bar.Opacity), 4);
 
         if (binder.Pointing) SlotOverlay.DrawOutline(drawList, min, max, binder.Offer(slot, min, max));
-        else if (hovered && (drag.Active || held != null)) SlotOverlay.DrawOutline(drawList, min, max, true);
+        else if (hovered && CanChange(bar) && (drag.Active || held is { Dragging: true })) SlotOverlay.DrawOutline(drawList, min, max, true);
 
         if ((config.ShowLabels || binder.Pointing) && config.GetBind(slot) is { } bind)
             SlotOverlay.DrawLabel(drawList, min, max, bind.ShortName);
 
         if (!mouseOver || binder.Pointing || held != null) return;
         var name = live?.Name ?? "Empty slot";
-        ImGui.SetTooltip(Editing ? $"{name}\nClick to change, drag to swap, right-click to empty" : name);
+        ImGui.SetTooltip(Editing ? $"{name}\nClick to change, drag to move or take off, right-click to empty" : name);
     }
 
-    private void HandleMouse(SlotRef slot, LiveSlot? live)
+    private void HandleMouse(CustomBar bar, SlotRef slot, LiveSlot? live)
     {
         if (binder.Pointing || DateTime.UtcNow < drag.IgnoreClicksUntil) return;
 
-        var clicked = ImGui.IsItemClicked(ImGuiMouseButton.Left);
-        if (!Editing)
-        {
-            if (clicked && live != null) keys.Click(slot);
-        }
-        else if (clicked)
-        {
-            held = slot;
-        }
-        else if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-        {
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Left) && (Editing || live != null))
+            held = new Press(slot, live, ImGui.GetMousePos(), CanChange(bar));
+        else if (Editing && ImGui.IsItemClicked(ImGuiMouseButton.Right))
             slots.SetContent(slot, null);
-        }
     }
 
-    /// <summary>Ends a press in edit mode: on the same slot it opens the picker, on another one it swaps the two.</summary>
-    private void FinishHeld(SlotRef? hovered)
+    /// <summary>
+    /// Follows a pressed slot until the button is let go. A plain click uses the slot, or opens the picker in
+    /// edit mode. A drag moves the icon to another slot, or takes it off when it ends away from the bars.
+    /// </summary>
+    private void FollowPress(Vector2 mouse, SlotRef? hovered, bool overBar)
     {
-        if (held is not { } from) return;
-        if (!Editing)
+        if (held is not { } press) return;
+
+        // The slot can change during a press, for example on a job change. Then the press no longer means anything.
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || slots.Get(press.Slot) != press.Live)
         {
             held = null;
             return;
         }
 
-        if (ImGui.IsMouseDown(ImGuiMouseButton.Left)) return;
+        if (press.CanDrag && press.Live != null && Vector2.Distance(press.Start, mouse) > ImGui.GetIO().MouseDragThreshold)
+            press.Dragging = true;
+
+        if (ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        {
+            if (press.Dragging) DrawDragged(press.Live!, mouse);
+            return;
+        }
+
         held = null;
-        if (hovered == from) picker.Open(from);
-        else if (hovered is { } to) slots.Swap(from, to);
+        if (!press.Dragging)
+        {
+            if (hovered != press.Slot) return;
+            if (Editing) picker.Open(press.Slot);
+            else keys.Click(press.Slot);
+        }
+        else if (hovered is { } to)
+        {
+            if (to != press.Slot && config.GetBar(to.Bar) is { } bar && CanChange(bar)) slots.Swap(press.Slot, to);
+        }
+        else if (!overBar)
+        {
+            slots.SetContent(press.Slot, null);
+        }
     }
+
+    private static void DrawDragged(LiveSlot live, Vector2 mouse)
+    {
+        if (live.Icon == 0) return;
+        var half = new Vector2(20) * ImGuiHelpers.GlobalScale;
+        var icon = Service.Textures.GetFromGameIcon(new GameIconLookup(live.Icon)).GetWrapOrEmpty();
+        ImGui.GetForegroundDrawList(ImGuiHelpers.MainViewport)
+            .AddImage(icon.Handle, mouse - half, mouse + half, Vector2.Zero, Vector2.One, WithAlpha(White, 0.85f));
+    }
+
+    private bool CanChange(CustomBar bar) => Editing || !bar.Locked;
 
     private static void DrawLive(ImDrawListPtr drawList, LiveSlot live, Vector2 min, Vector2 max, float opacity)
     {

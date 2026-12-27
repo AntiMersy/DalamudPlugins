@@ -29,6 +29,9 @@ public sealed class CustomBar
     public bool ShowEmptySlots { get; set; } = true;
     public bool PerJob { get; set; }
 
+    /// <summary>Outside edit mode, icons cannot be dragged onto, around or off a locked bar.</summary>
+    public bool Locked { get; set; }
+
     /// <summary>The top left corner of the first slot, from the top left of the game window.</summary>
     public Vector2 Position { get; set; } = new(400, 400);
 
