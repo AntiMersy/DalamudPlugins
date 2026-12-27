@@ -179,7 +179,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
             case CombatKey.FlipCamera: ActionMode.FlipCamera(); break;
             case CombatKey.NextAlly: aim.CycleAlly(1); break;
             case CombatKey.PreviousAlly: aim.CycleAlly(-1); break;
-            case CombatKey.Sheathe: Weapon.Sheathe(); break;
+            case CombatKey.Sheathe: Weapon.Toggle(); break;
             case CombatKey.Wheel:
                 Wheel?.Open();
                 wheelKey = key;

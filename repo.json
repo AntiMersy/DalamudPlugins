@@ -91,7 +91,7 @@
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "1.7.0.0",
+    "AssemblyVersion": "1.7.1.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -108,13 +108,13 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798338880,
+    "LastUpdate": 1798339036,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "Changelog": "A key to sheathe your weapon, in the action combat keys."
+    "Changelog": "One key to sheathe and draw your weapon, in the action combat keys."
   }
 ]
