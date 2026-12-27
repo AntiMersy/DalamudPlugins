@@ -85,5 +85,34 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/Tabnado/latest.zip"
+  },
+  {
+    "Author": "DalamudPlugins",
+    "Name": "CrossKeys",
+    "InternalName": "CrossKeys",
+    "AssemblyVersion": "1.0.0.0",
+    "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key. Open the settings with /crosskeys.",
+    "ApplicableVersion": "any",
+    "Tags": [
+      "hotbar",
+      "keybind",
+      "gamepad",
+      "cross hotbar"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Use the cross hotbar with keyboard keys.",
+    "AcceptsFeedback": true,
+    "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
+    "LastUpdate": 1798332622,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadCount": 0,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip"
   }
 ]
