@@ -13,7 +13,7 @@ internal sealed class SettingsWindow : Window
     private const float DiamondWidth = Step * 3;
     private const float DiamondGap = 10;
 
-    private static readonly string[] Pages = ["Keys", "My hotbars", "Combat", "Crosshair", "Skill wheel"];
+    private static readonly string[] Pages = ["Keys", "My hotbars", "Combat", "Camera", "Crosshair", "Allies", "Wheels", "Skills"];
 
     // Left, up, right, down: the order the game stores each group of four in.
     private static readonly Vector2[] DiamondOffsets = [new(0, 0.5f), new(1, 0), new(2, 0.5f), new(1, 1)];
@@ -22,11 +22,18 @@ internal sealed class SettingsWindow : Window
     private readonly Binder binder;
     private readonly BarOverlay overlay;
     private readonly BarsTab barsTab;
-    private readonly ActionTab actionTab;
+    private readonly CombatTab combatTab;
+    private readonly CameraTab cameraTab;
+    private readonly CrosshairTab crosshairTab;
+    private readonly AlliesTab alliesTab;
+    private readonly WheelsTab wheelsTab;
+    private readonly SkillsTab skillsTab;
+    private readonly Guide guide;
+    private string search = string.Empty;
     private int page;
 
     internal SettingsWindow(
-        Configuration config, Binder binder, BarOverlay overlay, TabnadoLink tabnado, KeyListener keys, SkillWheel wheel)
+        Configuration config, Binder binder, BarOverlay overlay, TabnadoLink tabnado, KeyListener keys, SkillWheel wheel, AssistPanel panel)
         : base("CrossKeys###CrossKeysSettings", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar
             | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavInputs)
     {
@@ -34,9 +41,16 @@ internal sealed class SettingsWindow : Window
         this.binder = binder;
         this.overlay = overlay;
         barsTab = new BarsTab(config, overlay);
-        actionTab = new ActionTab(config, binder, tabnado, keys, wheel);
+        var keyRows = new KeyRows(config, binder, keys);
+        combatTab = new CombatTab(config, binder, tabnado, keyRows);
+        cameraTab = new CameraTab(config, keyRows);
+        crosshairTab = new CrosshairTab(config, panel);
+        alliesTab = new AlliesTab(config, keyRows, panel);
+        wheelsTab = new WheelsTab(config, keyRows, wheel);
+        skillsTab = new SkillsTab(config);
+        guide = new Guide(config, keyRows);
 
-        Size = new Vector2(780, 620);
+        Size = new Vector2(800, 640);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(700, 420) };
 
@@ -71,10 +85,54 @@ internal sealed class SettingsWindow : Window
         // The wide edge is only for the window itself, not for lists and tooltips opened from it.
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 8) * ImGuiHelpers.GlobalScale);
         if (Ui.TitleBar("CrossKeys")) IsOpen = false;
-        page = Ui.Tabs(Pages, page);
+        DrawSearch();
+        if (guide.IsOpen)
+        {
+            Ui.Page("##guide", guide.Draw);
+        }
+        else
+        {
+            var opened = Ui.Tabs(Pages, search.Length > 0 ? -1 : page);
+            if (opened >= 0)
+            {
+                page = opened;
+                search = string.Empty;
+            }
 
-        Ui.Page($"##page{page}", DrawPage);
+            if (search.Length > 0) Ui.Page("##search", DrawResults);
+            else Ui.Page($"##page{page}", DrawPage);
+        }
+
         ImGui.PopStyleVar();
+    }
+
+    /// <summary>Puts the search box and the guide button on the title line, left of the cross.</summary>
+    private void DrawSearch()
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var after = ImGui.GetCursorPos();
+        var right = ImGui.GetWindowPos().X + ImGui.GetWindowWidth() - (66 * scale);
+        var button = ImGui.CalcTextSize("Guide").X + (24 * scale);
+        ImGui.SetCursorScreenPos(new Vector2(right - button - (200 * scale), ImGui.GetWindowPos().Y + (20 * scale)));
+        ImGui.SetNextItemWidth(190 * scale);
+        ImGui.InputTextWithHint("##search", "Search settings", ref search, 40);
+        ImGui.SameLine(0, 10 * scale);
+        if (ImGui.Button("Guide")) guide.Toggle();
+        ImGui.SetCursorPos(after);
+    }
+
+    private void DrawResults()
+    {
+        (string Name, Action Draw)[] pages =
+        [
+            ("Keys", DrawOptions), ("Combat", combatTab.Draw), ("Camera", cameraTab.Draw), ("Crosshair", crosshairTab.Draw),
+            ("Allies", alliesTab.Draw), ("Wheels", wheelsTab.Draw),
+        ];
+        var found = false;
+        foreach (var (name, draw) in pages) found |= Ui.Search(search, name, draw);
+        if (found) return;
+        Ui.Gap();
+        Ui.Note("No setting has this in its name.");
     }
 
     private void DrawPage()
@@ -84,15 +142,18 @@ internal sealed class SettingsWindow : Window
         {
             case 0: DrawKeys(); break;
             case 1: barsTab.Draw(); break;
-            case 2: actionTab.DrawCombat(); break;
-            case 3: actionTab.DrawCrosshair(); break;
-            case 4: actionTab.DrawWheel(); break;
+            case 2: combatTab.Draw(); break;
+            case 3: cameraTab.Draw(); break;
+            case 4: crosshairTab.Draw(); break;
+            case 5: alliesTab.Draw(); break;
+            case 6: wheelsTab.Draw(); break;
+            case 7: skillsTab.Draw(); break;
         }
     }
 
     private void DrawKeys()
     {
-        Ui.Columns(DrawLeftOptions, DrawRightOptions);
+        DrawOptions();
         Ui.Gap();
         DrawInstructions();
         Ui.Gap();
@@ -102,6 +163,8 @@ internal sealed class SettingsWindow : Window
         DrawRow([("LT", 0), ("RT", 8)]);
         Ui.Gap();
     }
+
+    private void DrawOptions() => Ui.Columns(DrawLeftOptions, DrawRightOptions);
 
     private void DrawLeftOptions()
     {

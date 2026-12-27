@@ -35,6 +35,10 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
     private bool ignoreWindows;
     private bool capturing;
     private bool failed;
+    private bool wasLoggedIn;
+    private bool turnsOn;
+    private bool turnsOff;
+    private bool onBefore;
 
     /// <summary>True while the mouse belongs to this mode. It pauses for chat, menus, cutscenes and other windows.</summary>
     internal bool Active { get; private set; }
@@ -51,6 +55,12 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
     /// <summary>While set, mouse movement goes here instead of turning the camera.</summary>
     internal Action<Vector2>? MouseTaker { get; set; }
 
+    /// <summary>While set, scrolling goes here instead of zooming: 1 for down, -1 for up.</summary>
+    internal Action<int>? ScrollTaker { get; set; }
+
+    /// <summary>Told when the player, or a situation they chose, switches the mode.</summary>
+    internal Action<bool>? Toggled { get; set; }
+
     /// <summary>Follows the mode's own key. A tap only counts when nothing else was pressed with it.</summary>
     internal void UpdateKey(bool keyDown, bool keyPressed, bool mousePressed, bool listening)
     {
@@ -62,7 +72,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
 
         if (config.ActionModeHold)
         {
-            SetOn(keyDown && listening);
+            Switch(keyDown && listening);
         }
         else
         {
@@ -80,11 +90,62 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
             {
                 // With a window open the mode is on but paused, so a tap means "go on anyway".
                 if (PausedByWindows) ignoreWindows = true;
-                else SetOn(!on);
+                else Switch(!on);
             }
         }
 
         keyWasDown = keyDown;
+        UpdateSituations();
+    }
+
+    /// <summary>
+    /// Switches the mode when a situation the player chose begins or ends. In between, the player's own switching counts.
+    /// </summary>
+    private void UpdateSituations()
+    {
+        if (!Service.ClientState.IsLoggedIn)
+        {
+            wasLoggedIn = false;
+            return;
+        }
+
+        if (!wasLoggedIn)
+        {
+            wasLoggedIn = true;
+            turnsOn = turnsOff = false;
+            if (!config.ActionModeHold && (config.StartState == StartState.On || (config.StartState == StartState.AsLeft && config.WasOn))) SetOn(true);
+        }
+
+        if (config.ActionModeHold) return;
+        var off = Situations.Any(config.TurnOffWhile, this);
+        if (off != turnsOff)
+        {
+            turnsOff = off;
+            if (off)
+            {
+                onBefore = on;
+                Switch(false);
+            }
+            else if (onBefore)
+            {
+                Switch(true);
+            }
+        }
+
+        var turnOn = !off && Situations.Any(config.TurnOnWhile, this);
+        if (turnOn == turnsOn) return;
+        turnsOn = turnOn;
+        if (!off) Switch(turnOn);
+    }
+
+    private void Switch(bool value)
+    {
+        if (on == value) return;
+        SetOn(value);
+        Toggled?.Invoke(value);
+        if (config.StartState != StartState.AsLeft) return;
+        config.WasOn = value;
+        config.Save();
     }
 
     /// <summary>Turns the camera by how far the mouse moved. Runs before the game's own frame.</summary>
@@ -118,6 +179,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
         failed = true;
         Active = false;
         MouseTaker = null;
+        ScrollTaker = null;
         SetOn(false);
         Service.Log.Error(ex, "Action combat mode stopped working and was turned off until the plugin reloads.");
     }
@@ -143,7 +205,9 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
         ImGui.SetNextFrameWantCaptureMouse(true);
 
         // The wheel is kept from the game together with the buttons, so zooming is done here.
-        if (io.MouseWheel != 0) Zoom(io.MouseWheel);
+        if (io.MouseWheel == 0) return;
+        if (ScrollTaker is { } taker) taker(io.MouseWheel > 0 ? -1 : 1);
+        else Zoom(io.MouseWheel);
     }
 
     /// <summary>Turns the mode off and gives everything back.</summary>
@@ -212,6 +276,7 @@ internal sealed unsafe partial class ActionMode(Configuration config, TabnadoLin
         var manager = CameraManager.Instance();
         var camera = manager == null ? null : manager->GetActiveCamera();
         if (camera == null) return;
+        if (config.MinZoom > 0 && camera->Distance < config.MinZoom) camera->Distance = Math.Min(config.MinZoom, camera->MaxDistance);
 
         if (MouseTaker is { } taker)
         {

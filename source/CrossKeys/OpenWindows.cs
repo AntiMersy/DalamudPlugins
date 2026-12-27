@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 
@@ -30,5 +31,17 @@ internal static unsafe class OpenWindows
         }
 
         return found;
+    }
+
+    /// <summary>Closes every window with a frame, except the ones the player lets stay open.</summary>
+    internal static void CloseAll(List<string> keep)
+    {
+        var atk = RaptureAtkUnitManager.Instance();
+        if (atk == null) return;
+        foreach (var name in Find().Where(n => !keep.Contains(n) && !Frameless.Contains(n)))
+        {
+            var unit = atk->GetAddonByName(name);
+            if (unit != null) unit->Close(true);
+        }
     }
 }

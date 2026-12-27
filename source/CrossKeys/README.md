@@ -16,10 +16,18 @@ and lets you make hotbars of your own.
   while a game window is open.
   - With Tabnado 1.10.0 or newer, attacks go to the enemy at the crosshair. Skills for friends keep their target.
     Aiming at nobody lets go of the enemy.
-  - Keys can be set for target lock, moving the lock, interacting, looking behind, going through allies and a skill wheel.
+  - Keys can be set for target lock, moving the lock, interacting, looking behind, going through allies and skill wheels.
+    Mouse buttons can do the same things.
+  - **Support mode** sends friendly skills to the ally at the crosshair and can swap one hotbar for another. Skills
+    chosen on the Skills page open a wheel of the party while their key is held.
+  - Up to five skill wheels. Scroll to change between them.
+  - The camera can stand over the shoulder and stay at a distance. The mode can switch itself on and off in fights,
+    duties, on mounts and more, with sounds.
+  - Crosshair shapes and colors can be changed. Skills the game lights up and your chosen ally can be shown next to it.
   - Ground skills land at the crosshair. The crosshair shows enemies, locks, casts and things to interact with.
 - **Untarget** in the action combat keys drops your target at any time.
 - **Sheathe or draw weapon** in the action combat keys puts your weapon away and draws it again, also outside action combat.
+- The settings can be searched, and **Guide** walks through the first setup.
 - Keys do nothing while typing, during cutscenes and on loading screens.
 
 Build with the .NET 10 SDK: `dotnet build -c Release`. The result is `bin/Release/CrossKeys/latest.zip`.

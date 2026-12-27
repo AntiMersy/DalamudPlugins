@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
@@ -23,6 +25,14 @@ internal static class Ui
 
     /// <summary>The slider whose value is being typed, so it is drawn as a text box.</summary>
     private static string? typing;
+
+    private static string filter = string.Empty;
+
+    /// <summary>The page name to show above the first row that is found.</summary>
+    private static string? pendingHeading;
+
+    /// <summary>True while only rows that match a search are drawn, without headings and notes.</summary>
+    internal static bool Searching => filter.Length > 0;
 
     /// <summary>Whether the last control was just let go after a change, which is the time to save.</summary>
     internal static bool Edited { get; private set; }
@@ -55,10 +65,54 @@ internal static class Ui
         ImGui.EndChild();
     }
 
+    /// <summary>Draws only the rows of a page that have this text.</summary>
+    /// <returns>True when something was found.</returns>
+    internal static bool Search(string text, string page, Action draw)
+    {
+        filter = text;
+        pendingHeading = page;
+        ImGui.PushID(page);
+        try
+        {
+            draw();
+            return pendingHeading == null;
+        }
+        finally
+        {
+            filter = string.Empty;
+            pendingHeading = null;
+            ImGui.PopID();
+        }
+    }
+
+    /// <summary>Whether a search leaves this row out. The first row that stays gets the name of its page above it.</summary>
+    private static bool IsLeftOut(string label, string? note = null)
+    {
+        Edited = false;
+        if (!Searching) return false;
+        if (!label.Contains(filter, StringComparison.OrdinalIgnoreCase) && note?.Contains(filter, StringComparison.OrdinalIgnoreCase) != true) return true;
+        if (pendingHeading is not { } page) return false;
+
+        pendingHeading = null;
+        var text = filter;
+        filter = string.Empty;
+        Gap();
+        Heading(page);
+        filter = text;
+        return false;
+    }
+
     /// <summary>Draws two columns next to each other.</summary>
     /// <param name="share">How much of the width the left one gets.</param>
     internal static void Columns(Action left, Action right, float share = 0.5f)
     {
+        if (Searching)
+        {
+            left();
+            right();
+            return;
+        }
+
         var gap = MathF.Floor(32 * Scale);
         var room = Room - gap;
         var leftWidth = MathF.Floor(room * share);
@@ -87,16 +141,21 @@ internal static class Ui
         return ImGui.GetCursorPosY();
     }
 
-    internal static void Gap(float height = 12) => ImGui.Dummy(new Vector2(0, height * Scale));
+    internal static void Gap(float height = 12)
+    {
+        if (!Searching) ImGui.Dummy(new Vector2(0, height * Scale));
+    }
 
     internal static void Heading(string text)
     {
+        if (Searching) return;
         using (Theme.Heading.Push()) ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(Theme.Paint(Theme.Gold)), text);
         ImGui.Dummy(Vector2.Zero);
     }
 
     internal static void Note(string text)
     {
+        if (Searching) return;
         using var font = Theme.Small.Push();
         ImGui.PushStyleColor(ImGuiCol.Text, Theme.Paint(Theme.Muted));
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Width);
@@ -122,7 +181,7 @@ internal static class Ui
         for (var i = 0; i < names.Length; i++)
         {
             var size = ImGui.CalcTextSize(names[i]);
-            var tab = new Vector2(size.X + (32 * Scale), height);
+            var tab = new Vector2(size.X + (26 * Scale), height);
             var min = new Vector2(x, start.Y);
             ImGui.SetCursorScreenPos(min);
             if (ImGui.InvisibleButton(names[i], tab)) open = i;
@@ -159,6 +218,7 @@ internal static class Ui
     /// <summary>A setting that is on or off. The whole row can be clicked.</summary>
     internal static bool Toggle(string label, ref bool value, string? note = null, string? help = null)
     {
+        if (IsLeftOut(label, note)) return false;
         var box = MathF.Floor(20 * Scale);
         var padding = 9 * Scale;
         var side = 4 * Scale;
@@ -194,7 +254,7 @@ internal static class Ui
         return clicked;
     }
 
-    private static void DrawCheck(ImDrawListPtr drawList, Vector2 min, float size, bool on, bool hovered)
+    internal static void DrawCheck(ImDrawListPtr drawList, Vector2 min, float size, bool on, bool hovered)
     {
         var max = min + new Vector2(size);
         drawList.AddRectFilled(min, max, Theme.Paint(Theme.Panel));
@@ -209,6 +269,7 @@ internal static class Ui
 
     internal static bool Slider(string label, ref float value, float min, float max, string unit = "", int decimals = 0)
     {
+        if (IsLeftOut(label)) return false;
         var start = BeginControl(label);
         var typed = BeginSlider(label);
         var changed = ImGui.SliderFloat($"##{label}", ref value, min, max, $"%.{decimals}f", ImGuiSliderFlags.AlwaysClamp);
@@ -219,6 +280,7 @@ internal static class Ui
 
     internal static bool Slider(string label, ref int value, int min, int max)
     {
+        if (IsLeftOut(label)) return false;
         var start = BeginControl(label);
         var typed = BeginSlider(label);
         var changed = ImGui.SliderInt($"##{label}", ref value, min, max, "%d", ImGuiSliderFlags.AlwaysClamp);
@@ -284,9 +346,42 @@ internal static class Ui
         return changed;
     }
 
+    /// <summary>A row with a colour, given as red, green, blue.</summary>
+    internal static bool Color(string label, ref uint rgb)
+    {
+        if (IsLeftOut(label)) return false;
+        var start = BeginControl(label);
+        var color = new Vector3((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF) / 255;
+        var changed = ImGui.ColorEdit3($"##{label}", ref color, ImGuiColorEditFlags.DisplayHex);
+        if (changed) rgb = ((uint)MathF.Round(color.X * 255) << 16) | ((uint)MathF.Round(color.Y * 255) << 8) | (uint)MathF.Round(color.Z * 255);
+        EndControl(start);
+        return changed;
+    }
+
+    /// <summary>A row with a drop-down list where any number of things can be ticked.</summary>
+    internal static bool Ticks<T>(string label, List<T> ticked, IEnumerable<(T Value, string Name)> choices, string none)
+    {
+        var all = choices.ToList();
+        var names = all.Where(c => ticked.Contains(c.Value)).Select(c => c.Name).ToList();
+        var changed = false;
+        Combo(label, names.Count == 0 ? none : string.Join(", ", names), () =>
+        {
+            foreach (var (value, name) in all)
+            {
+                var on = ticked.Contains(value);
+                if (!ImGui.Checkbox(name, ref on)) continue;
+                if (on) ticked.Add(value);
+                else ticked.Remove(value);
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
     /// <summary>A row with a drop-down list. <paramref name="choices"/> draws what is in the list.</summary>
     internal static void Combo(string label, string current, Action choices)
     {
+        if (IsLeftOut(label)) return;
         var start = BeginControl(label);
         if (ImGui.BeginCombo($"##{label}", current))
         {
@@ -303,6 +398,8 @@ internal static class Ui
     /// </summary>
     internal static bool Choice(string label, string? value, string empty, string? waiting, string? help, out bool removed)
     {
+        removed = false;
+        if (IsLeftOut(label)) return false;
         ImGui.PushID(label);
         var min = ImGui.GetCursorScreenPos();
         var width = Width;
@@ -323,7 +420,6 @@ internal static class Ui
         var boxMin = Whole(min + new Vector2(width - box.X - side, (height - box.Y) / 2));
         var boxMax = Whole(boxMin + box);
 
-        removed = false;
         if (value != null && waiting == null)
         {
             ImGui.SetCursorScreenPos(boxMin - new Vector2(cross, 0));

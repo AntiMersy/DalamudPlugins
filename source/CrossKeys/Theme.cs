@@ -23,6 +23,7 @@ internal static class Theme
     internal static readonly uint Text = Rgb(0xEFE8DB);
     internal static readonly uint Muted = Rgb(0xA0978A);
     internal static readonly uint Enemy = Rgb(0xE0564A);
+    internal static readonly uint Ally = Rgb(0x7FD6A2);
     internal static readonly uint Scene = Rgb(0x2B2822);
     internal static readonly uint White = Rgb(0xFFFFFF);
     internal static readonly uint Black = Rgb(0x000000);
@@ -122,6 +123,6 @@ internal static class Theme
         => (color & 0xFFFFFF) | ((uint)(Math.Clamp(alpha, 0, 1) * 255) << 24);
 
     /// <summary>Turns the usual red, green, blue order into the one ImGui uses.</summary>
-    private static uint Rgb(uint color)
+    internal static uint Rgb(uint color)
         => ((color & 0xFF) << 16) | (color & 0xFF00) | (color >> 16);
 }

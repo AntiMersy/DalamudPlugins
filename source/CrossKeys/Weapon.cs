@@ -5,12 +5,33 @@ namespace CrossKeys;
 
 internal static unsafe class Weapon
 {
-    /// <summary>Puts a drawn weapon away, or draws it. Does nothing while casting or on a mount.</summary>
-    internal static void Toggle()
+    internal static bool IsDrawn
+    {
+        get
+        {
+            var state = UIState.Instance();
+            return state != null && state->WeaponState.IsUnsheathed;
+        }
+    }
+
+    internal static bool IsAutoAttacking
+    {
+        get
+        {
+            var state = UIState.Instance();
+            return state != null && state->WeaponState.AutoAttackState.IsAutoAttacking;
+        }
+    }
+
+    /// <summary>Puts a drawn weapon away, or draws it.</summary>
+    internal static void Toggle() => Set(!IsDrawn);
+
+    /// <summary>Does nothing while casting or on a mount.</summary>
+    internal static void Set(bool drawn)
     {
         var state = UIState.Instance();
-        if (state == null) return;
+        if (state == null || state->WeaponState.IsUnsheathed == drawn) return;
         if (Service.Condition[ConditionFlag.Casting] || Service.Condition[ConditionFlag.Mounted]) return;
-        state->WeaponState.SetUnsheathed(!state->WeaponState.IsUnsheathed, true, false);
+        state->WeaponState.SetUnsheathed(drawn, true, false);
     }
 }

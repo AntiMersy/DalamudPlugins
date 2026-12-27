@@ -19,29 +19,43 @@ internal sealed unsafe partial class KeyListener : IDisposable
 
     private static readonly VirtualKey[] Bindable = Enum.GetValues<VirtualKey>().Where(IsBindable).Distinct().ToArray();
 
+    private static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(350);
+
     private readonly Configuration config;
     private readonly BarSlots slots;
     private readonly GameDrag drag;
     private readonly ActionMode mode;
     private readonly Aim aim;
     private readonly Queue<SlotRef> clicks = [];
+    private readonly Support support;
     private bool dragFailed;
+
+    /// <summary>The key that holds a wheel open.</summary>
     private VirtualKey wheelKey;
+
+    private (VirtualKey Key, DateTime Start)? interacting;
+    private (VirtualKey Key, DateTime Start)? peeking;
     private readonly HashSet<VirtualKey> held = [];
     private readonly HashSet<VirtualKey> blocked = [];
 
-    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode, Aim aim)
+    internal KeyListener(Configuration config, BarSlots slots, GameDrag drag, ActionMode mode, Aim aim, Support support)
     {
         this.config = config;
         this.slots = slots;
         this.drag = drag;
         this.mode = mode;
         this.aim = aim;
+        this.support = support;
         Service.Framework.Update += OnUpdate;
     }
 
     /// <summary>Set once at the start. The wheel needs the hotbars, which need this listener.</summary>
     internal SkillWheel? Wheel { get; set; }
+
+    internal PartyWheel? PartyWheel { get; set; }
+
+    /// <summary>Runs every frame after the aim is up to date.</summary>
+    internal Action? Updated { get; set; }
 
     /// <summary>While set, the next key press goes here instead of using a slot. Escape is passed as null.</summary>
     internal Action<KeyBind?>? Capture { get; set; }
@@ -60,7 +74,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
         UpdateDrag(active);
         while (clicks.TryDequeue(out var clicked))
         {
-            if (CanUseSlots()) slots.Use(clicked);
+            if (CanUseSlots()) slots.Use(support.Map(clicked));
         }
 
         var pressed = new List<VirtualKey>();
@@ -91,12 +105,12 @@ internal sealed unsafe partial class KeyListener : IDisposable
         try
         {
             UpdateCombat(clickedButtons);
+            Updated?.Invoke();
         }
         catch (Exception ex)
         {
             mode.Fail(ex);
         }
-
 
         if (!listening) return;
 
@@ -113,7 +127,8 @@ internal sealed unsafe partial class KeyListener : IDisposable
                 {
                     // Without this a ground skill could not be placed, because the game does not see the click.
                     if (button == VirtualKey.LBUTTON && Aim.PlaceGroundSkill()) continue;
-                    UseSlot(button);
+                    if (config.FindClick(WithModifiers(button)) is { } combatKey) UseCombatKey(combatKey, button);
+                    else UseSlot(button);
                 }
             }
         }
@@ -154,7 +169,7 @@ internal sealed unsafe partial class KeyListener : IDisposable
         {
             blocked.Add(key);
         }
-        else if (config.FindCombatKey(WithModifiers(key)) is { } combatKey && (mode.Active || combatKey is CombatKey.Sheathe or CombatKey.Untarget))
+        else if (config.FindCombatKey(WithModifiers(key)) is { } combatKey && (mode.Active || CombatKeyNames.Always.Contains(combatKey)))
         {
             blocked.Add(key);
             UseCombatKey(combatKey, key);
@@ -164,8 +179,15 @@ internal sealed unsafe partial class KeyListener : IDisposable
 
     private bool UseSlot(VirtualKey key)
     {
-        var slot = config.FindSlot(WithModifiers(key));
-        return mode.Active ? aim.Use(slot, key) : slot is { } found && slots.Use(found);
+        SlotRef? slot = config.FindSlot(WithModifiers(key)) is { } found ? support.Map(found) : null;
+        if (!mode.Active) return slot is { } plain && slots.Use(plain);
+        if (slot is { } chosen && PartyWheel?.TryOpen(chosen) == true)
+        {
+            wheelKey = key;
+            return true;
+        }
+
+        return aim.Use(slot, key);
     }
 
     private void UseCombatKey(CombatKey combatKey, VirtualKey key)
@@ -175,8 +197,22 @@ internal sealed unsafe partial class KeyListener : IDisposable
             case CombatKey.ToggleLock: aim.ToggleLock(); break;
             case CombatKey.NextLock: aim.CycleLock(1); break;
             case CombatKey.PreviousLock: aim.CycleLock(-1); break;
-            case CombatKey.Interact: aim.Interact(); break;
-            case CombatKey.FlipCamera: ActionMode.FlipCamera(); break;
+            case CombatKey.Interact:
+                // On a player it depends on how long the key is held.
+                if (aim.Interactable == null && aim.PlayerWithMenu != null) interacting = (key, DateTime.UtcNow);
+                else aim.Interact();
+                break;
+            case CombatKey.FlipCamera:
+                ActionMode.FlipCamera();
+                peeking = (key, DateTime.UtcNow);
+                break;
+            case CombatKey.SwapShoulder:
+                config.ShoulderOffset = -config.ShoulderOffset;
+                config.Save();
+                break;
+            case CombatKey.Target: aim.TargetAtCrosshair(false); break;
+            case CombatKey.Attack: aim.TargetAtCrosshair(true); break;
+            case CombatKey.Support: support.Toggle(); break;
             case CombatKey.NextAlly: aim.CycleAlly(1); break;
             case CombatKey.PreviousAlly: aim.CycleAlly(-1); break;
             case CombatKey.Untarget: aim.Untarget(); break;
@@ -191,9 +227,11 @@ internal sealed unsafe partial class KeyListener : IDisposable
     /// <summary>Keeps the aim, the lock and the wheel up to date. While the wheel is open, clicks only close it.</summary>
     private void UpdateCombat(List<VirtualKey> clickedButtons)
     {
+        UpdateHeldKeys();
         if (!mode.Active)
         {
             Wheel?.Close();
+            PartyWheel?.Close();
             if (!mode.IsOn) aim.Reset();
             return;
         }
@@ -202,7 +240,13 @@ internal sealed unsafe partial class KeyListener : IDisposable
         if (Wheel is { IsOpen: true } wheel)
         {
             if (clickedButtons.Count > 0) wheel.Close();
-            else if (!held.Contains(wheelKey) && wheel.Close() is { } slot && CanUseSlots()) aim.UseFromWheel(slot);
+            else if (!held.Contains(wheelKey) && wheel.Close() is { } slot && CanUseSlots()) aim.Use(slot, VirtualKey.NO_KEY);
+            clickedButtons.Clear();
+        }
+        else if (PartyWheel is { IsOpen: true } party)
+        {
+            if (clickedButtons.Count > 0) party.Close();
+            else if (!held.Contains(wheelKey) && CanUseSlots()) party.Finish();
             clickedButtons.Clear();
         }
         else if (config.LockTurnsCamera && !mode.MouseMovedLately && aim.Locked is { } locked)
@@ -210,6 +254,28 @@ internal sealed unsafe partial class KeyListener : IDisposable
             ActionMode.PullCamera(locked.Position);
         }
     }
+
+    /// <summary>Follows the keys that do something else when they are held.</summary>
+    private void UpdateHeldKeys()
+    {
+        aim.SelfCast = mode.Active && IsHeld(CombatKey.SelfCast);
+
+        if (interacting is { } press)
+        {
+            var isHeld = held.Contains(press.Key);
+            if (mode.Active && isHeld && DateTime.UtcNow - press.Start > HoldTime) aim.OpenPlayerMenu();
+            else if (mode.Active && !isHeld) aim.Interact();
+            if (!mode.Active || !isHeld || DateTime.UtcNow - press.Start > HoldTime) interacting = null;
+        }
+
+        if (peeking is not { } peek || (mode.Active && held.Contains(peek.Key))) return;
+        if (DateTime.UtcNow - peek.Start > HoldTime) ActionMode.FlipCamera();
+        peeking = null;
+    }
+
+    private bool IsHeld(CombatKey key)
+        => (config.CombatKeys.TryGetValue(key, out var bind) && held.Contains(bind.Key))
+           || config.Clicks.Exists(c => c.Key == key && held.Contains(c.Bind.Key));
 
     private KeyBind WithModifiers(VirtualKey key)
         => new(key, IsModifierDown(VirtualKey.CONTROL), IsModifierDown(VirtualKey.SHIFT), IsModifierDown(VirtualKey.MENU));

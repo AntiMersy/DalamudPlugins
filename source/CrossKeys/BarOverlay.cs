@@ -10,7 +10,7 @@ namespace CrossKeys;
 
 /// <summary>Draws the player's own hotbars and handles the mouse on them.</summary>
 internal sealed class BarOverlay(
-    Configuration config, BarSlots slots, Binder binder, GameDrag drag, KeyListener keys, SlotPicker picker)
+    Configuration config, BarSlots slots, Binder binder, GameDrag drag, KeyListener keys, SlotPicker picker, Support support)
 {
     private const ImGuiWindowFlags BarFlags =
         ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove
@@ -71,7 +71,7 @@ internal sealed class BarOverlay(
             }
         }
 
-        drag.Hovered = hovered is { } h && config.GetBar(h.Bar) is { } target && CanChange(target) ? hovered : null;
+        drag.Hovered = hovered is { } h && config.GetBar(h.Bar) is { } target && CanChange(target) && Shown(h) == h ? hovered : null;
         FollowPress(mouse, hovered, overAnyBar);
     }
 
@@ -86,7 +86,7 @@ internal sealed class BarOverlay(
         overAnyBar |= Binder.Contains(origin, origin + bar.Size, mouse);
 
         // Gaps and hidden empty slots let the mouse through to the game.
-        var interactive = Editing || (hovered is { } h && slots.GetContent(h) != null);
+        var interactive = Editing || (hovered is { } h && slots.GetContent(Shown(h)) != null);
 
         ImGuiHelpers.ForceNextWindowMainViewport();
         ImGuiHelpers.SetNextWindowPosRelativeMainViewport(position - new Vector2(0, handle));
@@ -104,7 +104,7 @@ internal sealed class BarOverlay(
             for (var i = 0; i < bar.SlotCount; i++)
             {
                 var slot = new SlotRef(bar.Id, i);
-                var live = slots.Get(slot);
+                var live = slots.Get(Shown(slot));
                 if (live == null && !showEmpty) continue;
                 var min = origin + bar.SlotOffset(i);
                 DrawSlot(bar, slot, live, min, min + new Vector2(bar.SlotSize), hovered == slot);
@@ -176,7 +176,7 @@ internal sealed class BarOverlay(
         if (binder.Pointing || DateTime.UtcNow < drag.IgnoreClicksUntil) return;
 
         if (ImGui.IsItemClicked(ImGuiMouseButton.Left) && (Editing || live != null))
-            held = new Press(slot, live, ImGui.GetMousePos(), CanChange(bar));
+            held = new Press(slot, live, ImGui.GetMousePos(), CanChange(bar) && Shown(slot) == slot);
         else if (Editing && ImGui.IsItemClicked(ImGuiMouseButton.Right))
             slots.SetContent(slot, null);
     }
@@ -190,7 +190,7 @@ internal sealed class BarOverlay(
         if (held is not { } press) return;
 
         // The slot can change during a press, for example on a job change. Then the press no longer means anything.
-        if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || slots.Get(press.Slot) != press.Live)
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || slots.Get(Shown(press.Slot)) != press.Live)
         {
             held = null;
             return;
@@ -228,6 +228,9 @@ internal sealed class BarOverlay(
         var half = new Vector2(20) * ImGuiHelpers.GlobalScale;
         DrawIcon(ImGui.GetForegroundDrawList(ImGuiHelpers.MainViewport), live.Icon, mouse - half, mouse + half, Theme.Paint(Theme.White, 0.85f));
     }
+
+    /// <summary>The slot whose contents are drawn. In support mode another bar can stand in, but not while editing.</summary>
+    private SlotRef Shown(SlotRef slot) => Editing ? slot : support.Map(slot);
 
     private bool CanChange(CustomBar bar) => Editing || !bar.Locked;
 

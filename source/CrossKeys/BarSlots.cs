@@ -41,17 +41,14 @@ internal sealed class BarSlots(Configuration config) : IDisposable
         SetContent(b, first);
     }
 
-    /// <summary>Uses a slot once. False when that bar is not available, so the key can be left to the game.</summary>
+    /// <summary>Uses a slot once, also on a hidden bar. False when that bar is not available, so the key can be left to the game.</summary>
     internal bool Use(SlotRef slot)
     {
         if (slot.IsCross) return CrossSlots.Use(slot.Index, config.FlashSlots);
-        if (config.GetBar(slot.Bar) is not { Enabled: true }) return false;
-        UseOwn(slot);
+        if (config.GetBar(slot.Bar) == null) return false;
+        Get(slot)?.Use(config.FlashSlots);
         return true;
     }
-
-    /// <summary>Uses a slot on one of the player's own bars, also when that bar is hidden.</summary>
-    internal void UseOwn(SlotRef slot) => Get(slot)?.Use(config.FlashSlots);
 
     public void Dispose()
     {

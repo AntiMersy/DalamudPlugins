@@ -91,7 +91,7 @@
     "Author": "DalamudPlugins",
     "Name": "CrossKeys",
     "InternalName": "CrossKeys",
-    "AssemblyVersion": "2.0.0.0",
+    "AssemblyVersion": "3.0.0.0",
     "Description": "Gives every slot of the cross hotbar and the double cross hotbars its own keyboard key, and lets you make extra hotbars with your own size, position, keys and contents. Also has an action combat mode with mouse look and mouse button hotkeys. Open the settings with /crosskeys.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -108,13 +108,13 @@
     "Punchline": "Keyboard keys for the cross hotbar, and hotbars of your own.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/AntiMersy/DalamudPlugins",
-    "LastUpdate": 1798341237,
+    "LastUpdate": 1798378397,
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/AntiMersy/DalamudPlugins/main/plugins/CrossKeys/latest.zip",
-    "Changelog": "New black and gold look for the settings, hotbars, crosshair and skill wheel. The settings are now in five pages, with a preview of the crosshair and the wheel."
+    "Changelog": "Action combat: support mode, party wheel, up to five skill wheels, rules for single skills, lit skill hint, ally panel, crosshair shapes and colors, target outline, shoulder camera, closest zoom, switching on and off by itself, sounds, and mouse buttons for everything a key can do. The settings have a search and a guide."
   }
 ]

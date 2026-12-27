@@ -33,7 +33,7 @@ internal static unsafe class ActionCatalog
         ("Other", Other),
     ];
 
-    private static List<CatalogEntry> Actions()
+    internal static List<CatalogEntry> Actions()
     {
         var job = Service.PlayerState.ClassJob;
         if (!job.IsValid) return [];

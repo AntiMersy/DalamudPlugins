@@ -5,6 +5,16 @@ using Dalamud.Game.ClientState.Keys;
 
 namespace CrossKeys;
 
+/// <summary>Whether action combat is on after logging in. The names are saved, so keep them.</summary>
+public enum StartState
+{
+    Off,
+    On,
+    AsLeft,
+}
+
+public sealed record ClickAction(KeyBind Bind, CombatKey Key);
+
 public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
@@ -36,6 +46,9 @@ public sealed class Configuration : IPluginConfiguration
 
     public Dictionary<CombatKey, KeyBind> CombatKeys { get; set; } = [];
 
+    /// <summary>Mouse buttons that do one of the things a key can do, instead of using a slot.</summary>
+    public List<ClickAction> Clicks { get; set; } = [];
+
     /// <summary>Attacks on keyboard keys go to the enemy at the crosshair too, not only those on mouse buttons.</summary>
     public bool KeysTarget { get; set; } = true;
 
@@ -57,6 +70,90 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>The bar shown as a wheel, or 0 for none.</summary>
     public int WheelBar { get; set; }
 
+    /// <summary>More bars that can be shown as wheels, after <see cref="WheelBar"/>.</summary>
+    public List<int> ExtraWheels { get; set; } = [];
+
+    /// <summary>Slots below each other share one part of the wheel.</summary>
+    public bool WheelRows { get; set; }
+
+    public float WheelScale { get; set; } = 1;
+
+    /// <summary>Friendly skills that open the party wheel, by action.</summary>
+    public HashSet<uint> PartyWheelSkills { get; set; } = [];
+
+    /// <summary>Skills that keep the target the game would give them, by action.</summary>
+    public HashSet<uint> SkipAiming { get; set; } = [];
+
+    /// <summary>Ground skills that are placed with a second press, by action.</summary>
+    public HashSet<uint> PlaceByHand { get; set; } = [];
+
+    public bool MacrosTarget { get; set; }
+    public bool StartAutoAttack { get; set; }
+    public bool OutlineTarget { get; set; }
+
+    /// <summary>The bar whose place <see cref="SupportBar"/> takes in support mode, or 0 for none.</summary>
+    public int SupportReplaces { get; set; }
+
+    public int SupportBar { get; set; }
+
+    /// <summary>In support mode the ally at the crosshair comes before the targeted one.</summary>
+    public bool CrosshairAllyFirst { get; set; }
+
+    public bool AutoLockAlly { get; set; }
+    public bool CycleSelf { get; set; }
+    public bool CyclePets { get; set; } = true;
+    public bool ShowAllyPanel { get; set; } = true;
+    public PanelSide AllyPanelSide { get; set; } = PanelSide.Left;
+    public HintTime SkillHint { get; set; }
+    public PanelSide HintSide { get; set; } = PanelSide.Right;
+    public float PanelDistance { get; set; } = 70;
+    public float PanelScale { get; set; } = 1;
+
+    public bool InteractWithPeople { get; set; } = true;
+    public bool InteractWithObjects { get; set; } = true;
+    public bool InteractFallback { get; set; }
+    public bool PlayerMenu { get; set; } = true;
+
+    /// <summary>How the crosshair looks, where the player changed it.</summary>
+    public Dictionary<Aimed, CrosshairLook> Looks { get; set; } = [];
+
+    public float CrosshairOpacity { get; set; } = 1;
+    public bool CrosshairKick { get; set; } = true;
+
+    /// <summary>In these situations the crosshair has <see cref="SituationShape"/> instead of its usual shape.</summary>
+    public List<Situation> ShapeWhile { get; set; } = [];
+
+    public CrosshairShape SituationShape { get; set; } = CrosshairShape.Circle;
+
+    /// <summary>When the screen edges are dark. Empty means while action combat is on.</summary>
+    public List<Situation> EdgesWhile { get; set; } = [];
+
+    public bool EdgesNeedAll { get; set; }
+
+    /// <summary>To the right in meters, or to the left when negative.</summary>
+    public float ShoulderOffset { get; set; }
+
+    public bool ShoulderAlways { get; set; }
+
+    /// <summary>The closest the camera comes in action combat, or 0 for the game's own limit.</summary>
+    public float MinZoom { get; set; }
+
+    public List<Situation> TurnOnWhile { get; set; } = [];
+    public List<Situation> TurnOffWhile { get; set; } = [];
+    public StartState StartState { get; set; }
+    public bool WasOn { get; set; }
+    public bool WeaponFollowsMode { get; set; }
+    public bool CloseWindowsWithMode { get; set; }
+    public bool PulseCursor { get; set; }
+
+    public bool SoundForMode { get; set; }
+    public bool SoundForLock { get; set; }
+    public bool SoundForAlly { get; set; }
+    public bool SoundForWheel { get; set; }
+    public int SoundNumber { get; set; } = 1;
+
+    public bool GuideSeen { get; set; }
+
     /// <summary>Set while action combat has changed the game's movement setting, so it is put back even after a crash.</summary>
     public bool RestoreStandardMovement { get; set; }
 
@@ -65,6 +162,18 @@ public sealed class Configuration : IPluginConfiguration
 
     public List<CustomBar> Bars { get; set; } = [];
     public int NextBarId { get; set; } = 1;
+
+    internal CrosshairLook LookFor(Aimed aimed) => Looks.GetValueOrDefault(aimed) ?? CrosshairLook.Default(aimed);
+
+    /// <summary>Puts every setting back to how it starts, except keys, hotbars and what must be undone in the game.</summary>
+    internal void ResetSettings()
+    {
+        string[] kept = [nameof(Version), nameof(Binds), nameof(Bars), nameof(NextBarId), nameof(CombatKeys), nameof(Clicks), nameof(RestoreStandardMovement), nameof(GuideSeen)];
+        var fresh = new Configuration();
+        foreach (var property in typeof(Configuration).GetProperties().Where(p => p.CanWrite && !kept.Contains(p.Name)))
+            property.SetValue(this, property.GetValue(fresh));
+        Save();
+    }
 
     internal CustomBar? GetBar(int id) => Bars.FirstOrDefault(b => b.Id == id);
 
@@ -86,6 +195,21 @@ public sealed class Configuration : IPluginConfiguration
         }
 
         return null;
+    }
+
+    internal CombatKey? FindClick(KeyBind bind) => Clicks.Find(c => c.Bind == bind)?.Key;
+
+    /// <summary>Gives a mouse button something to do. It gives up its slot, because it can only do one thing.</summary>
+    internal void SetClick(KeyBind bind, CombatKey? key)
+    {
+        Clicks.RemoveAll(c => c.Bind == bind);
+        if (key is { } chosen)
+        {
+            if (FindSlot(bind) is { } slot) KeysOf(slot.Bar)?.Remove(slot.Index);
+            Clicks.Add(new ClickAction(bind, chosen));
+        }
+
+        Save();
     }
 
     /// <summary>Gives a combat key its bind and takes that bind off any other combat key.</summary>

@@ -18,6 +18,10 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly Crosshair crosshair;
     private readonly SkillWheel wheel;
+    private readonly PartyWheel partyWheel;
+    private readonly ModeEffects effects;
+    private readonly Shoulder shoulder;
+    private readonly TargetOutline outline;
     private readonly WindowSystem windows = new("CrossKeys");
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -30,16 +34,29 @@ public sealed class Plugin : IDalamudPlugin
         var drag = new GameDrag(slots);
         var tabnado = new TabnadoLink();
         mode = new ActionMode(config, tabnado);
-        var aim = new Aim(config, slots, tabnado);
-        crosshair = new Crosshair(config, mode, aim, tabnado);
-        keys = new KeyListener(config, slots, drag, mode, aim);
+        effects = new ModeEffects(config);
+        mode.Toggled = effects.OnToggled;
+        shoulder = new Shoulder(config, mode);
+        var support = new Support(config);
+        var aim = new Aim(config, slots, tabnado, support);
+        outline = new TargetOutline(config, mode, aim);
+        var panel = new AssistPanel(config, slots, aim, support);
+        crosshair = new Crosshair(config, mode, aim, tabnado, panel);
+        keys = new KeyListener(config, slots, drag, mode, aim, support);
         binder = new Binder(config, keys);
         var picker = new SlotPicker(config, slots, binder);
         crossOverlay = new SlotOverlay(config, binder);
-        barOverlay = new BarOverlay(config, slots, binder, drag, keys, picker);
+        barOverlay = new BarOverlay(config, slots, binder, drag, keys, picker, support);
         wheel = new SkillWheel(config, slots, barOverlay, mode);
         keys.Wheel = wheel;
-        settings = new SettingsWindow(config, binder, barOverlay, tabnado, keys, wheel);
+        partyWheel = new PartyWheel(config, aim, mode);
+        keys.PartyWheel = partyWheel;
+        keys.Updated = () =>
+        {
+            shoulder.Update();
+            outline.Update();
+        };
+        settings = new SettingsWindow(config, binder, barOverlay, tabnado, keys, wheel, panel);
         windows.AddWindow(settings);
         windows.AddWindow(picker);
 
@@ -61,6 +78,8 @@ public sealed class Plugin : IDalamudPlugin
         ui.Draw -= Draw;
         windows.RemoveAllWindows();
         keys.Dispose();
+        shoulder.Dispose();
+        outline.Dispose();
         mode.Stop();
         slots.Dispose();
         Theme.Unload();
@@ -86,6 +105,8 @@ public sealed class Plugin : IDalamudPlugin
         {
             crosshair.Draw();
             wheel.Draw();
+            partyWheel.Draw();
+            effects.Draw();
         }
         catch (Exception ex)
         {
